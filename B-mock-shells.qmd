@@ -95,3 +95,44 @@ to study CDISCPILOT01. They were written before any analysis. `xx` marks a count
 - "AE leading to action taken of treatment" rows removed: action taken (AEACN) is missing for all 1,191 AE records.
 - "AE leading to permanent discontinuation" derived from disposition data rather than AE action taken, for the same reason.
 - "Other" seriousness criterion defined as cancer or overdose, because AESMIE was not collected.
+
+
+
+## T-14: Subjects With Adverse Events by System Organ Class and Preferred Term
+
+**Based on:** FDA Table 14 · **Population:** Safety (SAFFL = "Y") · **Source:** ADAE (TRTEMFL = "Y")
+
+| System Organ Class<br>&nbsp;&nbsp;Preferred Term | Placebo<br>N = xx<br>n (%) | Xanomeline Low Dose<br>N = xx<br>n (%) | Xanomeline High Dose<br>N = xx<br>n (%) | Risk difference<br>Low Dose vs Placebo<br>% (95% CI)^1^ | Risk difference<br>High Dose vs Placebo<br>% (95% CI)^1,2^ |
+|---|---|---|---|---|---|
+| **SOC 1** | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 1 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 2 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 3 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| **SOC 2** | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 1 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 2 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 3 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+
+: Table 14: Subjects With Adverse Events by System Organ Class and Preferred Term, Safety Population, Study CDISCPILOT01
+
+*Source: ADAE, ADSL. Program: 10-tables.qmd.*
+
+*Note: Treatment-emergent AE (TEAE) defined as an AE with onset on or after the first dose of study treatment. MedDRA version as coded in the source data.*
+
+*Note: Duration = 26-week double-blind treatment period.*
+
+*Note: A subject is counted once per SOC and once per PT, however many events they had. Percentages are based on N.*
+
+*^1^ Risk difference (percentage points) for each xanomeline dose vs placebo; 95% CI by the Newcombe score method (pre-specified in the SAP).*
+
+*^2^ Display ordered by the High Dose vs Placebo risk difference, largest first: SOCs first, then PTs within each SOC; ties sorted alphabetically.*
+
+*Abbreviations: AE, adverse event; CI, confidence interval; MedDRA, Medical Dictionary for Regulatory Activities; n, number of subjects with at least one event; N, number of subjects in treatment arm; PT, preferred term; SOC, system organ class.*
+
+**Deviations from the FDA shell:**
+
+- Single trial, not pooled.
+- Two active-dose columns and two risk-difference columns instead of one drug vs control.
+- With two risk differences, ordering uses High Dose vs Placebo (pre-specified).
+
+
