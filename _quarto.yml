@@ -1,0 +1,35 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "CDISC Pilot Study in R"
+  subtitle: "From raw CRF data to FDA standard safety tables"
+  author: "Tharun Kota"
+  date: today
+  chapters:
+    - index.qmd
+    - 01-sap.qmd
+    - 02-sdtm-dm.qmd
+    - 03-sdtm-ae.qmd
+    - 04-sdtm-review.qmd
+    - 05-adsl.qmd
+    - 06-adae.qmd
+    - 07-adtte.qmd
+    - 08-qc.qmd
+    - 09-xpt.qmd
+    - 10-tables.qmd
+    - 11-safety-story.qmd
+    - 12-conclusions.qmd
+  appendices:
+    - A-reproduce.qmd
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    code-fold: show
+    code-tools: true
+
+execute:
+  freeze: auto
