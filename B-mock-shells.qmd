@@ -136,3 +136,59 @@ to study CDISCPILOT01. They were written before any analysis. `xx` marks a count
 - With two risk differences, ordering uses High Dose vs Placebo (pre-specified).
 
 
+## F-04: Kaplan-Meier Plot: Time to Onset of Dermatologic Events
+
+**Based on:** FDA Figure 4 · **Population:** Safety (SAFFL = "Y") · **Source:** ADTTE (time to first dermatologic event)
+
+Figure 4: Kaplan-Meier Plot: Time to Onset of Dermatologic Events, Safety Population, Study CDISCPILOT01
+
+| Element | Specification |
+|---|---|
+| X-axis | Time from first dose (days), 0 to end of the 26-week treatment period |
+| Y-axis | Cumulative percentage (%) of subjects with a dermatologic event |
+| Curves | One per arm: Placebo, Xanomeline Low Dose, Xanomeline High Dose; distinct line types and a legend below |
+| Confidence intervals | Vertical bars showing the 95% CI at selected time points |
+| Censoring | Tick marks on each curve |
+| Table 1 below the plot | Number of subjects at risk, per arm, every 28 days |
+| Table 2 below the plot | Cumulative number of subjects with an event, per arm, at the same time points |
+
+*Source: ADTTE. Program: 11-safety-story.qmd.*
+
+*Note: Duration = 26-week double-blind treatment period.*
+
+*Note: This figure shows Kaplan-Meier estimates of the cumulative percentage of subjects with a dermatologic event by each time point. If a subject had more than one dermatologic event, the earliest start day was used as the event time. Subjects without an event are censored at [censoring rule from the SAP].*
+
+*Note: The vertical bars show the 95% confidence interval of the probability of incidence at the plotted time points.*
+
+*Abbreviations: AE, adverse event.*
+
+**Deviations from the FDA shell:** single trial, not pooled; three arms instead of drug vs control; time in days rather than years (26-week study).
+
+## T-COX: Time to First Dermatologic Event, Kaplan-Meier Summary and Cox Model (addition beyond the FDA shells)
+
+**Population:** Safety (SAFFL = "Y") · **Source:** ADTTE
+
+| Summary | Placebo<br>N = xx | Xanomeline Low Dose<br>N = xx | Xanomeline High Dose<br>N = xx |
+|---|---|---|---|
+| Subjects with event, n (%) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| Subjects censored, n (%) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| Median time to event, days (95% CI)^1^ | xx (xx, xx) | xx (xx, xx) | xx (xx, xx) |
+
+| Comparison | Unadjusted HR (95% CI) | p-value | Adjusted HR (95% CI)^2^ | p-value |
+|---|---|---|---|---|
+| Xanomeline Low Dose vs Placebo | x.xx (x.xx, x.xx) | x.xxx | x.xx (x.xx, x.xx) | x.xxx |
+| Xanomeline High Dose vs Placebo | x.xx (x.xx, x.xx) | x.xxx | x.xx (x.xx, x.xx) | x.xxx |
+
+: Table COX: Time to First Dermatologic Event, Safety Population, Study CDISCPILOT01
+
+*^1^ Kaplan-Meier estimate; shown as "NE" (not estimable) where fewer than half the subjects in an arm have an event.*
+
+*^2^ Cox proportional hazards model with treatment arm and the covariates pre-specified in the SAP (age, sex). Placebo is the reference.*
+
+*Note: Log-rank test comparing the three arms: p = x.xxx.*
+
+*Note: Proportional-hazards assumption tested with Schoenfeld residuals (global test p = x.xxx). This analysis is exploratory.*
+
+*Source: ADTTE, ADSL. Program: 11-safety-story.qmd.*
+
+
