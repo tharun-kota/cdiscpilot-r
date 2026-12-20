@@ -38,7 +38,9 @@ to study CDISCPILOT01. They were written before any analysis. `xx` marks a count
 : Table 2: Demographics and Baseline Clinical Characteristics, Safety Population, Study CDISCPILOT01
 
 *Percentages are based on N, the number of subjects in the safety population in each arm.*
+
 *DM contains 306 subjects including screen failures; this table includes the safety population only.*
+
 *Source: ADSL. Program: 10-tables.qmd.*
 
 **Deviations from the FDA shell:**
@@ -46,3 +48,50 @@ to study CDISCPILOT01. They were written before any analysis. `xx` marks a count
 - Single trial, not pooled.
 - Four columns (Placebo, Xanomeline Low Dose, Xanomeline High Dose, Total) instead of Drug / Control / Total, because the study has two active doses and the dose comparison is of interest.
 - Baseline clinical characteristics limited to weight, height and BMI in this version; disease-specific measures (e.g. baseline MMSE) are planned for phase 2.
+
+
+## T-07: Overview of Adverse Events
+
+**Based on:** FDA Table 7 · **Population:** Safety (SAFFL = "Y") · **Source:** ADAE, ADSL
+
+| Adverse event category | Placebo<br>N = xx<br>n (%) | Xanomeline Low Dose<br>N = xx<br>n (%) | Xanomeline High Dose<br>N = xx<br>n (%) | Risk difference<br>Low Dose vs Placebo<br>% (95% CI)^1^ | Risk difference<br>High Dose vs Placebo<br>% (95% CI)^1^ |
+|---|---|---|---|---|---|
+| **SAE**^2^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Death | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Life-threatening | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Initial or prolonged hospitalization | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Disability or permanent damage | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Congenital anomaly or birth defect | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Other (cancer or overdose)^3^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| **AE leading to permanent discontinuation of study treatment**^4^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| **Any TEAE** | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Mild^5^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Moderate^5^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Severe^5^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+
+: Table 7: Overview of Adverse Events, Safety Population, Study CDISCPILOT01
+
+*Source: ADAE, ADSL. Program: 10-tables.qmd.*
+
+*Note: Treatment-emergent AE (TEAE) defined as an AE with onset on or after the first dose of study treatment. MedDRA version as coded in the source data.*
+
+*Note: Duration = 26-week double-blind treatment period.*
+
+*^1^ Risk difference (percentage points) shown for each xanomeline dose vs placebo; 95% CI by the Newcombe score method (pre-specified in the SAP).*
+
+*^2^ SAE as flagged by the investigator (AESER = "Y"). A subject may meet more than one seriousness criterion.*
+
+*^3^ AESMIE (other medically important event) was not collected; "Other" uses the cancer (AESCAN) and overdose (AESOD) criteria.*
+
+*^4^ From subject disposition: reason for discontinuation recorded as adverse event.*
+*^5^ Subjects counted once, at their most severe TEAE. Severity scale as defined by the protocol.*
+
+*Abbreviations: AE, adverse event; CI, confidence interval; MedDRA, Medical Dictionary for Regulatory Activities; n, number of subjects with at least one event; N, number of subjects in treatment arm; SAE, serious adverse event; TEAE, treatment-emergent adverse event.*
+
+**Deviations from the FDA shell:**
+
+- Single trial, not pooled.
+- Two active-dose columns and two risk-difference columns (each dose vs placebo) instead of one drug vs control.
+- "AE leading to action taken of treatment" rows removed: action taken (AEACN) is missing for all 1,191 AE records.
+- "AE leading to permanent discontinuation" derived from disposition data rather than AE action taken, for the same reason.
+- "Other" seriousness criterion defined as cancer or overdose, because AESMIE was not collected.
