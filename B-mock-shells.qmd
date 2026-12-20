@@ -1,0 +1,48 @@
+# Mock shells
+
+These shells adapt the FDA *Standard Safety Tables and Figures: Integrated Guide*
+([2025 version](https://pharmaverse.github.io/cardinal/quarto/assets/resources/2025_FDA-STF-IG.pdf))
+to study CDISCPILOT01. They were written before any analysis. `xx` marks a count,
+`xx.x` a percentage or mean, and each output is programmed to match its shell.
+
+## T-02: Demographics and Baseline Clinical Characteristics
+
+**Based on:** FDA Table 2 · **Population:** Safety (SAFFL = "Y") · **Source:** ADSL
+
+| Characteristic | Placebo<br>N = xx | Xanomeline Low Dose<br>N = xx | Xanomeline High Dose<br>N = xx | Total<br>N = xx |
+|---|---|---|---|---|
+| **Sex, n (%)** | | | | |
+| &nbsp;&nbsp;Female | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Male | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Age, years** | | | | |
+| &nbsp;&nbsp;Mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+| &nbsp;&nbsp;Median (min, max) | xx.x (xx, xx) | xx.x (xx, xx) | xx.x (xx, xx) | xx.x (xx, xx) |
+| **Age group, n (%)** | | | | |
+| &nbsp;&nbsp;< 65 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;65 to 80 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;> 80 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Race, n (%)** | | | | |
+| &nbsp;&nbsp;White | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Black or African American | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Other | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Ethnicity, n (%)** | | | | |
+| &nbsp;&nbsp;Hispanic or Latino | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Not Hispanic or Latino | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Country of participation, n (%)** | | | | |
+| &nbsp;&nbsp;United States | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Baseline clinical characteristics** | | | | |
+| &nbsp;&nbsp;Weight (kg), mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+| &nbsp;&nbsp;Height (cm), mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+| &nbsp;&nbsp;BMI (kg/m²), mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+
+: Table 2: Demographics and Baseline Clinical Characteristics, Safety Population, Study CDISCPILOT01
+
+*Percentages are based on N, the number of subjects in the safety population in each arm.*
+*DM contains 306 subjects including screen failures; this table includes the safety population only.*
+*Source: ADSL. Program: 10-tables.qmd.*
+
+**Deviations from the FDA shell:**
+
+- Single trial, not pooled.
+- Four columns (Placebo, Xanomeline Low Dose, Xanomeline High Dose, Total) instead of Drug / Control / Total, because the study has two active doses and the dose comparison is of interest.
+- Baseline clinical characteristics limited to weight, height and BMI in this version; disease-specific measures (e.g. baseline MMSE) are planned for phase 2.
