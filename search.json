@@ -1,0 +1,143 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "CDISC Pilot Study in R",
+    "section": "",
+    "text": "1 Introduction\nComing soon.",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Introduction</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html",
+    "href": "01-sap.html",
+    "title": "2  Statistical analysis plan and FDA mock shells",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan and FDA mock shells</span>"
+    ]
+  },
+  {
+    "objectID": "02-sdtm-dm.html",
+    "href": "02-sdtm-dm.html",
+    "title": "3  SDTM DM from raw data",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>SDTM DM from raw data</span>"
+    ]
+  },
+  {
+    "objectID": "03-sdtm-ae.html",
+    "href": "03-sdtm-ae.html",
+    "title": "4  SDTM AE from raw data",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>SDTM AE from raw data</span>"
+    ]
+  },
+  {
+    "objectID": "04-sdtm-review.html",
+    "href": "04-sdtm-review.html",
+    "title": "5  SDTM data review and query log",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>SDTM data review and query log</span>"
+    ]
+  },
+  {
+    "objectID": "05-adsl.html",
+    "href": "05-adsl.html",
+    "title": "6  ADSL",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>ADSL</span>"
+    ]
+  },
+  {
+    "objectID": "06-adae.html",
+    "href": "06-adae.html",
+    "title": "7  ADAE",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>7</span>  <span class='chapter-title'>ADAE</span>"
+    ]
+  },
+  {
+    "objectID": "07-adtte.html",
+    "href": "07-adtte.html",
+    "title": "8  ADTTE",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>8</span>  <span class='chapter-title'>ADTTE</span>"
+    ]
+  },
+  {
+    "objectID": "08-qc.html",
+    "href": "08-qc.html",
+    "title": "9  QC by double programming",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>9</span>  <span class='chapter-title'>QC by double programming</span>"
+    ]
+  },
+  {
+    "objectID": "09-xpt.html",
+    "href": "09-xpt.html",
+    "title": "10  XPT export",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>10</span>  <span class='chapter-title'>XPT export</span>"
+    ]
+  },
+  {
+    "objectID": "10-tables.html",
+    "href": "10-tables.html",
+    "title": "11  FDA Tables 2, 7 and 14",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>11</span>  <span class='chapter-title'>FDA Tables 2, 7 and 14</span>"
+    ]
+  },
+  {
+    "objectID": "11-safety-story.html",
+    "href": "11-safety-story.html",
+    "title": "12  Safety story: time to first dermatologic event",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>12</span>  <span class='chapter-title'>Safety story: time to first dermatologic event</span>"
+    ]
+  },
+  {
+    "objectID": "12-conclusions.html",
+    "href": "12-conclusions.html",
+    "title": "13  Conclusions and limitations",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "<span class='chapter-number'>13</span>  <span class='chapter-title'>Conclusions and limitations</span>"
+    ]
+  },
+  {
+    "objectID": "A-reproduce.html",
+    "href": "A-reproduce.html",
+    "title": "Appendix A — Reproducing this book",
+    "section": "",
+    "text": "Coming soon.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>Reproducing this book</span>"
+    ]
+  }
+]
