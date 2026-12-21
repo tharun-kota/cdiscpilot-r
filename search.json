@@ -12,11 +12,91 @@
   {
     "objectID": "01-sap.html",
     "href": "01-sap.html",
-    "title": "2  Statistical analysis plan and FDA mock shells",
+    "title": "2  Statistical analysis plan",
     "section": "",
-    "text": "Coming soon.",
+    "text": "2.1 Study overview\nThis plan was written, and the mock shells drafted, before any analysis of outcomes by treatment arm.\nCDISCPILOT01 is a phase 2, randomised, double-blind, placebo-controlled, parallel-group study of transdermal xanomeline in subjects with mild to moderate Alzheimer’s disease. Subjects were randomised equally to placebo, xanomeline low dose (50 cm² patch) or xanomeline high dose (75 cm² patch) for 26 weeks. The study randomised 254 subjects (86 placebo, 84 low dose, 84 high dose).",
     "crumbs": [
-      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan and FDA mock shells</span>"
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#objectives",
+    "href": "01-sap.html#objectives",
+    "title": "2  Statistical analysis plan",
+    "section": "2.2 Objectives",
+    "text": "2.2 Objectives\n\nDescribe the safety of xanomeline low and high dose compared with placebo.\nCompare time to the first dermatologic adverse event across arms. Because the drug is given as a skin patch, skin reactions are the adverse event of interest.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#analysis-populations",
+    "href": "01-sap.html#analysis-populations",
+    "title": "2  Statistical analysis plan",
+    "section": "2.3 Analysis populations",
+    "text": "2.3 Analysis populations\n\nSafety population: all randomised subjects who received at least one dose of study treatment (SAFFL = “Y”). Used for all analyses in this book, with subjects analysed by the treatment they actually received.\nIntent-to-treat (ITT) population: all randomised subjects (ITTFL = “Y”). Derived in ADSL for completeness.\n\nSDTM DM also contains screen failures; they are excluded from both populations.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#definitions",
+    "href": "01-sap.html#definitions",
+    "title": "2  Statistical analysis plan",
+    "section": "2.4 Definitions",
+    "text": "2.4 Definitions\n\nTreatment-emergent adverse event (TEAE): an adverse event with onset on or after the date of first dose (TRTEMFL = “Y”).\nDermatologic event: a TEAE whose preferred term contains “APPLICATION SITE”, or whose system organ class is Skin and subcutaneous tissue disorders, excluding the preferred terms ACTINIC KERATOSIS, ALOPECIA, COLD SWEAT, HYPERHIDROSIS and SKIN ODOUR ABNORMAL, which are not plausibly skin reactions to the patch. This term list was fixed from the coded terms alone, without reference to counts by treatment arm.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#endpoints",
+    "href": "01-sap.html#endpoints",
+    "title": "2  Statistical analysis plan",
+    "section": "2.5 Endpoints",
+    "text": "2.5 Endpoints\n\nDemographics and baseline characteristics (T-02).\nIncidence of TEAEs overall, by seriousness and by severity (T-07), and by system organ class and preferred term (T-14).\nTime to first dermatologic event, in days from first dose (F-04, T-COX).",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#statistical-methods",
+    "href": "01-sap.html#statistical-methods",
+    "title": "2  Statistical analysis plan",
+    "section": "2.6 Statistical methods",
+    "text": "2.6 Statistical methods\nAll analyses are by treatment arm in the safety population and are exploratory; no adjustment is made for multiplicity.\n\nDescriptive statistics: n (%) for categorical variables; mean (SD), median and range for continuous variables. Percentages use N, the number of subjects in the arm.\nRisk differences: each xanomeline dose minus placebo, in percentage points, with 95% confidence intervals by the Newcombe score method, chosen because several AE categories have very small counts.\nTime to first dermatologic event: Kaplan-Meier estimates of cumulative incidence by arm, with median time to event where estimable; log-rank test across the three arms.\nCox proportional hazards model: hazard ratios (95% CI) for low dose and high dose versus placebo, unadjusted and adjusted for age (continuous) and sex. Ties handled by the Efron method. These covariates were fixed in advance.\nProportional-hazards assumption: tested with Schoenfeld residuals (cox.zph); any violation will be reported and its impact discussed.\nSensitivity analysis: the time-to-event analysis is repeated with all skin SOC and application-site terms (no exclusions).",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#handling-of-missing-and-partial-data",
+    "href": "01-sap.html#handling-of-missing-and-partial-data",
+    "title": "2  Statistical analysis plan",
+    "section": "2.7 Handling of missing and partial data",
+    "text": "2.7 Handling of missing and partial data\n\nPartial AE start dates: a missing day is imputed as the first day of the month, and a missing month as January; if the imputed date falls before the first dose in the same month (or year), the first dose date is used instead. Imputed dates are flagged (ASTDTF).\nCensoring: subjects without a dermatologic event are censored at their last dose date (TRTEDT).\nNo other imputation is performed.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#planned-outputs",
+    "href": "01-sap.html#planned-outputs",
+    "title": "2  Statistical analysis plan",
+    "section": "2.8 Planned outputs",
+    "text": "2.8 Planned outputs\n\n\n\n\n\n\n\n\nID\nOutput\nBased on\n\n\n\n\nT-02\nDemographics and baseline characteristics\nFDA Table 2\n\n\nT-07\nOverview of adverse events\nFDA Table 7\n\n\nT-14\nAEs by system organ class and preferred term\nFDA Table 14\n\n\nF-04\nKaplan-Meier plot, time to first dermatologic event\nFDA Figure 4\n\n\nT-COX\nKaplan-Meier summary and Cox model\nAddition beyond the FDA shells\n\n\n\nFull shells, with deviations from the FDA versions, are in Appendix B.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
+    ]
+  },
+  {
+    "objectID": "01-sap.html#software",
+    "href": "01-sap.html#software",
+    "title": "2  Statistical analysis plan",
+    "section": "2.9 Software",
+    "text": "2.9 Software\nR with the pharmaverse packages, versions recorded with renv (see Appendix A).",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
     ]
   },
   {
