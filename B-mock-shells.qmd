@@ -1,0 +1,194 @@
+# Mock shells
+
+These shells adapt the FDA *Standard Safety Tables and Figures: Integrated Guide*
+([2025 version](https://pharmaverse.github.io/cardinal/quarto/assets/resources/2025_FDA-STF-IG.pdf))
+to study CDISCPILOT01. They were written before any analysis. `xx` marks a count,
+`xx.x` a percentage or mean, and each output is programmed to match its shell.
+
+## T-02: Demographics and Baseline Clinical Characteristics
+
+**Based on:** FDA Table 2 · **Population:** Safety (SAFFL = "Y") · **Source:** ADSL
+
+| Characteristic | Placebo<br>N = xx | Xanomeline Low Dose<br>N = xx | Xanomeline High Dose<br>N = xx | Total<br>N = xx |
+|---|---|---|---|---|
+| **Sex, n (%)** | | | | |
+| &nbsp;&nbsp;Female | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Male | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Age, years** | | | | |
+| &nbsp;&nbsp;Mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+| &nbsp;&nbsp;Median (min, max) | xx.x (xx, xx) | xx.x (xx, xx) | xx.x (xx, xx) | xx.x (xx, xx) |
+| **Age group, n (%)** | | | | |
+| &nbsp;&nbsp;< 65 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;65 to 80 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;> 80 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Race, n (%)** | | | | |
+| &nbsp;&nbsp;White | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Black or African American | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Other | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Ethnicity, n (%)** | | | | |
+| &nbsp;&nbsp;Hispanic or Latino | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| &nbsp;&nbsp;Not Hispanic or Latino | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Country of participation, n (%)** | | | | |
+| &nbsp;&nbsp;United States | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| **Baseline clinical characteristics** | | | | |
+| &nbsp;&nbsp;Weight (kg), mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+| &nbsp;&nbsp;Height (cm), mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+| &nbsp;&nbsp;BMI (kg/m²), mean (SD) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) | xx.x (xx.xx) |
+
+: Table 2: Demographics and Baseline Clinical Characteristics, Safety Population, Study CDISCPILOT01
+
+*Percentages are based on N, the number of subjects in the safety population in each arm.*
+
+*DM contains 306 subjects including screen failures; this table includes the safety population only.*
+
+*Source: ADSL. Program: 10-tables.qmd.*
+
+**Deviations from the FDA shell:**
+
+- Single trial, not pooled.
+- Four columns (Placebo, Xanomeline Low Dose, Xanomeline High Dose, Total) instead of Drug / Control / Total, because the study has two active doses and the dose comparison is of interest.
+- Baseline clinical characteristics limited to weight, height and BMI in this version; disease-specific measures (e.g. baseline MMSE) are planned for phase 2.
+
+
+## T-07: Overview of Adverse Events
+
+**Based on:** FDA Table 7 · **Population:** Safety (SAFFL = "Y") · **Source:** ADAE, ADSL
+
+| Adverse event category | Placebo<br>N = xx<br>n (%) | Xanomeline Low Dose<br>N = xx<br>n (%) | Xanomeline High Dose<br>N = xx<br>n (%) | Risk difference<br>Low Dose vs Placebo<br>% (95% CI)^1^ | Risk difference<br>High Dose vs Placebo<br>% (95% CI)^1^ |
+|---|---|---|---|---|---|
+| **SAE**^2^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Death | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Life-threatening | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Initial or prolonged hospitalization | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Disability or permanent damage | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Congenital anomaly or birth defect | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Other (cancer or overdose)^3^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| **AE leading to permanent discontinuation of study treatment**^4^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| **Any TEAE** | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Mild^5^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Moderate^5^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;Severe^5^ | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+
+: Table 7: Overview of Adverse Events, Safety Population, Study CDISCPILOT01
+
+*Source: ADAE, ADSL. Program: 10-tables.qmd.*
+
+*Note: Treatment-emergent AE (TEAE) defined as an AE with onset on or after the first dose of study treatment. MedDRA version as coded in the source data.*
+
+*Note: Duration = 26-week double-blind treatment period.*
+
+*^1^ Risk difference (percentage points) shown for each xanomeline dose vs placebo; 95% CI by the Newcombe score method (pre-specified in the SAP).*
+
+*^2^ SAE as flagged by the investigator (AESER = "Y"). A subject may meet more than one seriousness criterion.*
+
+*^3^ AESMIE (other medically important event) was not collected; "Other" uses the cancer (AESCAN) and overdose (AESOD) criteria.*
+
+*^4^ From subject disposition: reason for discontinuation recorded as adverse event.*
+*^5^ Subjects counted once, at their most severe TEAE. Severity scale as defined by the protocol.*
+
+*Abbreviations: AE, adverse event; CI, confidence interval; MedDRA, Medical Dictionary for Regulatory Activities; n, number of subjects with at least one event; N, number of subjects in treatment arm; SAE, serious adverse event; TEAE, treatment-emergent adverse event.*
+
+**Deviations from the FDA shell:**
+
+- Single trial, not pooled.
+- Two active-dose columns and two risk-difference columns (each dose vs placebo) instead of one drug vs control.
+- "AE leading to action taken of treatment" rows removed: action taken (AEACN) is missing for all 1,191 AE records.
+- "AE leading to permanent discontinuation" derived from disposition data rather than AE action taken, for the same reason.
+- "Other" seriousness criterion defined as cancer or overdose, because AESMIE was not collected.
+
+
+
+## T-14: Subjects With Adverse Events by System Organ Class and Preferred Term
+
+**Based on:** FDA Table 14 · **Population:** Safety (SAFFL = "Y") · **Source:** ADAE (TRTEMFL = "Y")
+
+| System Organ Class<br>&nbsp;&nbsp;Preferred Term | Placebo<br>N = xx<br>n (%) | Xanomeline Low Dose<br>N = xx<br>n (%) | Xanomeline High Dose<br>N = xx<br>n (%) | Risk difference<br>Low Dose vs Placebo<br>% (95% CI)^1^ | Risk difference<br>High Dose vs Placebo<br>% (95% CI)^1,2^ |
+|---|---|---|---|---|---|
+| **SOC 1** | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 1 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 2 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 3 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| **SOC 2** | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 1 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 2 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+| &nbsp;&nbsp;PT 3 | xx (xx.x) | xx (xx.x) | xx (xx.x) | xx.x (xx.x, xx.x) | xx.x (xx.x, xx.x) |
+
+: Table 14: Subjects With Adverse Events by System Organ Class and Preferred Term, Safety Population, Study CDISCPILOT01
+
+*Source: ADAE, ADSL. Program: 10-tables.qmd.*
+
+*Note: Treatment-emergent AE (TEAE) defined as an AE with onset on or after the first dose of study treatment. MedDRA version as coded in the source data.*
+
+*Note: Duration = 26-week double-blind treatment period.*
+
+*Note: A subject is counted once per SOC and once per PT, however many events they had. Percentages are based on N.*
+
+*^1^ Risk difference (percentage points) for each xanomeline dose vs placebo; 95% CI by the Newcombe score method (pre-specified in the SAP).*
+
+*^2^ Display ordered by the High Dose vs Placebo risk difference, largest first: SOCs first, then PTs within each SOC; ties sorted alphabetically.*
+
+*Abbreviations: AE, adverse event; CI, confidence interval; MedDRA, Medical Dictionary for Regulatory Activities; n, number of subjects with at least one event; N, number of subjects in treatment arm; PT, preferred term; SOC, system organ class.*
+
+**Deviations from the FDA shell:**
+
+- Single trial, not pooled.
+- Two active-dose columns and two risk-difference columns instead of one drug vs control.
+- With two risk differences, ordering uses High Dose vs Placebo (pre-specified).
+
+
+## F-04: Kaplan-Meier Plot: Time to Onset of Dermatologic Events
+
+**Based on:** FDA Figure 4 · **Population:** Safety (SAFFL = "Y") · **Source:** ADTTE (time to first dermatologic event)
+
+Figure 4: Kaplan-Meier Plot: Time to Onset of Dermatologic Events, Safety Population, Study CDISCPILOT01
+
+| Element | Specification |
+|---|---|
+| X-axis | Time from first dose (days), 0 to end of the 26-week treatment period |
+| Y-axis | Cumulative percentage (%) of subjects with a dermatologic event |
+| Curves | One per arm: Placebo, Xanomeline Low Dose, Xanomeline High Dose; distinct line types and a legend below |
+| Confidence intervals | Vertical bars showing the 95% CI at selected time points |
+| Censoring | Tick marks on each curve |
+| Table 1 below the plot | Number of subjects at risk, per arm, every 28 days |
+| Table 2 below the plot | Cumulative number of subjects with an event, per arm, at the same time points |
+
+*Source: ADTTE. Program: 11-safety-story.qmd.*
+
+*Note: Duration = 26-week double-blind treatment period.*
+
+*Note: This figure shows Kaplan-Meier estimates of the cumulative percentage of subjects with a dermatologic event by each time point. If a subject had more than one dermatologic event, the earliest start day was used as the event time. Subjects without an event are censored at [censoring rule from the SAP].*
+
+*Note: The vertical bars show the 95% confidence interval of the probability of incidence at the plotted time points.*
+
+*Abbreviations: AE, adverse event.*
+
+**Deviations from the FDA shell:** single trial, not pooled; three arms instead of drug vs control; time in days rather than years (26-week study).
+
+## T-COX: Time to First Dermatologic Event, Kaplan-Meier Summary and Cox Model (addition beyond the FDA shells)
+
+**Population:** Safety (SAFFL = "Y") · **Source:** ADTTE
+
+| Summary | Placebo<br>N = xx | Xanomeline Low Dose<br>N = xx | Xanomeline High Dose<br>N = xx |
+|---|---|---|---|
+| Subjects with event, n (%) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| Subjects censored, n (%) | xx (xx.x) | xx (xx.x) | xx (xx.x) |
+| Median time to event, days (95% CI)^1^ | xx (xx, xx) | xx (xx, xx) | xx (xx, xx) |
+
+| Comparison | Unadjusted HR (95% CI) | p-value | Adjusted HR (95% CI)^2^ | p-value |
+|---|---|---|---|---|
+| Xanomeline Low Dose vs Placebo | x.xx (x.xx, x.xx) | x.xxx | x.xx (x.xx, x.xx) | x.xxx |
+| Xanomeline High Dose vs Placebo | x.xx (x.xx, x.xx) | x.xxx | x.xx (x.xx, x.xx) | x.xxx |
+
+: Table COX: Time to First Dermatologic Event, Safety Population, Study CDISCPILOT01
+
+*^1^ Kaplan-Meier estimate; shown as "NE" (not estimable) where fewer than half the subjects in an arm have an event.*
+
+*^2^ Cox proportional hazards model with treatment arm and the covariates pre-specified in the SAP (age, sex). Placebo is the reference.*
+
+*Note: Log-rank test comparing the three arms: p = x.xxx.*
+
+*Note: Proportional-hazards assumption tested with Schoenfeld residuals (global test p = x.xxx). This analysis is exploratory.*
+
+*Source: ADTTE, ADSL. Program: 11-safety-story.qmd.*
+
+
