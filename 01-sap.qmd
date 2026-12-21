@@ -1,3 +1,98 @@
-# Statistical analysis plan and FDA mock shells
+# Statistical analysis plan
 
-*Coming soon.*
+This plan was written, and the [mock shells](B-mock-shells.qmd) drafted, before
+any analysis of outcomes by treatment arm.
+
+## Study overview
+
+CDISCPILOT01 is a phase 2, randomised, double-blind, placebo-controlled,
+parallel-group study of transdermal xanomeline in subjects with mild to moderate
+Alzheimer's disease. Subjects were randomised equally to placebo, xanomeline low
+dose (50 cm² patch) or xanomeline high dose (75 cm² patch) for 26 weeks. The
+study randomised 254 subjects (86 placebo, 84 low dose, 84 high dose).
+
+## Objectives
+
+1. Describe the safety of xanomeline low and high dose compared with placebo.
+2. Compare time to the first dermatologic adverse event across arms. Because
+   the drug is given as a skin patch, skin reactions are the adverse event of
+   interest.
+
+## Analysis populations
+
+- **Safety population:** all randomised subjects who received at least one dose
+  of study treatment (SAFFL = "Y"). Used for all analyses in this book, with
+  subjects analysed by the treatment they actually received.
+- **Intent-to-treat (ITT) population:** all randomised subjects (ITTFL = "Y").
+  Derived in ADSL for completeness.
+
+SDTM DM also contains screen failures; they are excluded from both populations.
+
+## Definitions
+
+- **Treatment-emergent adverse event (TEAE):** an adverse event with onset on or
+  after the date of first dose (TRTEMFL = "Y").
+- **Dermatologic event:** a TEAE whose preferred term contains
+  "APPLICATION SITE", or whose system organ class is *Skin and subcutaneous
+  tissue disorders*, excluding the preferred terms ACTINIC KERATOSIS, ALOPECIA,
+  COLD SWEAT, HYPERHIDROSIS and SKIN ODOUR ABNORMAL, which are not plausibly
+  skin reactions to the patch. This term list was fixed from the coded terms
+  alone, without reference to counts by treatment arm.
+
+## Endpoints
+
+- Demographics and baseline characteristics (T-02).
+- Incidence of TEAEs overall, by seriousness and by severity (T-07), and by
+  system organ class and preferred term (T-14).
+- Time to first dermatologic event, in days from first dose (F-04, T-COX).
+
+## Statistical methods
+
+All analyses are by treatment arm in the safety population and are exploratory;
+no adjustment is made for multiplicity.
+
+- **Descriptive statistics:** n (%) for categorical variables; mean (SD),
+  median and range for continuous variables. Percentages use N, the number of
+  subjects in the arm.
+- **Risk differences:** each xanomeline dose minus placebo, in percentage points,
+  with 95% confidence intervals by the Newcombe score method, chosen because
+  several AE categories have very small counts.
+- **Time to first dermatologic event:** Kaplan-Meier estimates of cumulative
+  incidence by arm, with median time to event where estimable; log-rank test
+  across the three arms.
+- **Cox proportional hazards model:** hazard ratios (95% CI) for low dose and
+  high dose versus placebo, unadjusted and adjusted for age (continuous) and
+  sex. Ties handled by the Efron method. These covariates were fixed in
+  advance.
+- **Proportional-hazards assumption:** tested with Schoenfeld residuals
+  (`cox.zph`); any violation will be reported and its impact discussed.
+- **Sensitivity analysis:** the time-to-event analysis is repeated with all
+  skin SOC and application-site terms (no exclusions).
+
+## Handling of missing and partial data
+
+- **Partial AE start dates:** a missing day is imputed as the first day of the
+  month, and a missing month as January; if the imputed date falls before the
+  first dose in the same month (or year), the first dose date is used instead.
+  Imputed dates are flagged (ASTDTF).
+- **Censoring:** subjects without a dermatologic event are censored at their
+  last dose date (TRTEDT).
+- No other imputation is performed.
+
+## Planned outputs
+
+| ID | Output | Based on |
+|---|---|---|
+| T-02 | Demographics and baseline characteristics | FDA Table 2 |
+| T-07 | Overview of adverse events | FDA Table 7 |
+| T-14 | AEs by system organ class and preferred term | FDA Table 14 |
+| F-04 | Kaplan-Meier plot, time to first dermatologic event | FDA Figure 4 |
+| T-COX | Kaplan-Meier summary and Cox model | Addition beyond the FDA shells |
+
+Full shells, with deviations from the FDA versions, are in
+[Appendix B](B-mock-shells.qmd).
+
+## Software
+
+R with the pharmaverse packages, versions recorded with `renv`
+(see [Appendix A](A-reproduce.qmd)).
