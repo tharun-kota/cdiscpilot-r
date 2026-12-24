@@ -246,15 +246,28 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#setup" id="toc-setup" class="nav-link active" data-scroll-target="#setup"><span class="header-section-number">3.1</span> Setup</a></li>
+  <li><a href="#record-identifiers" id="toc-record-identifiers" class="nav-link" data-scroll-target="#record-identifiers"><span class="header-section-number">3.2</span> Record identifiers</a></li>
+  <li><a href="#demographic-variables" id="toc-demographic-variables" class="nav-link" data-scroll-target="#demographic-variables"><span class="header-section-number">3.3</span> Demographic variables</a></li>
+  <li><a href="#reference-dates-from-the-raw-data" id="toc-reference-dates-from-the-raw-data" class="nav-link" data-scroll-target="#reference-dates-from-the-raw-data"><span class="header-section-number">3.4</span> Reference dates from the raw data</a></li>
+  <li><a href="#end-of-treatment-and-end-of-participation" id="toc-end-of-treatment-and-end-of-participation" class="nav-link" data-scroll-target="#end-of-treatment-and-end-of-participation"><span class="header-section-number">3.5</span> End of treatment and end of participation</a></li>
+  <li><a href="#identifiers-and-final-dm" id="toc-identifiers-and-final-dm" class="nav-link" data-scroll-target="#identifiers-and-final-dm"><span class="header-section-number">3.6</span> Identifiers and final DM</a></li>
+  <li><a href="#qc-against-the-reference-dm" id="toc-qc-against-the-reference-dm" class="nav-link" data-scroll-target="#qc-against-the-reference-dm"><span class="header-section-number">3.7</span> QC against the reference DM</a></li>
+  <li><a href="#notes-to-file" id="toc-notes-to-file" class="nav-link" data-scroll-target="#notes-to-file"><span class="header-section-number">3.8</span> Notes to file</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">SDTM DM from raw data</span></h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">SDTM DM from raw data</span></h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
 </div>
 
 
@@ -271,11 +284,360 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Coming soon.</em></p>
+<p>This chapter maps the raw demographics data from <code>pharmaverseraw</code> to the SDTM DM domain with <code>sdtm.oak</code>, following the annotated CRF, and then validates the result against the reference DM in <code>pharmaversesdtm</code>.</p>
+<section id="setup" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="setup"><span class="header-section-number">3.1</span> Setup</h2>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sdtm.oak)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(diffdf)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>dm_raw <span class="ot">&lt;-</span> pharmaverseraw<span class="sc">::</span>dm_raw</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>ds_raw <span class="ot">&lt;-</span> pharmaverseraw<span class="sc">::</span>ds_raw</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>ec_raw <span class="ot">&lt;-</span> pharmaverseraw<span class="sc">::</span>ec_raw</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># CDISC controlled terminology for this study</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>study_ct <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"specs/sdtm_ct.csv"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>The raw demographics data holds 306 subjects, including screen failures.</p>
+</section>
+<section id="record-identifiers" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="record-identifiers"><span class="header-section-number">3.2</span> Record identifiers</h2>
+<p>Each raw record gets an ID, so every mapped variable can be joined back to the record it came from.</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>dm_raw <span class="ot">&lt;-</span> dm_raw <span class="sc">%&gt;%</span> <span class="fu">generate_oak_id_vars</span>(<span class="at">pat_var =</span> <span class="st">"PATNUM"</span>, <span class="at">raw_src =</span> <span class="st">"dm_raw"</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>ds_raw <span class="ot">&lt;-</span> ds_raw <span class="sc">%&gt;%</span> <span class="fu">generate_oak_id_vars</span>(<span class="at">pat_var =</span> <span class="st">"PATNUM"</span>, <span class="at">raw_src =</span> <span class="st">"ds_raw"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>ec_raw <span class="ot">&lt;-</span> ec_raw <span class="sc">%&gt;%</span> <span class="fu">generate_oak_id_vars</span>(<span class="at">pat_var =</span> <span class="st">"PATNUM"</span>, <span class="at">raw_src =</span> <span class="st">"ec_raw"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</section>
+<section id="demographic-variables" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="demographic-variables"><span class="header-section-number">3.3</span> Demographic variables</h2>
+<p>Collected values are converted to CDISC controlled terms where a codelist applies (SEX, ETHNIC, RACE, AGEU) and copied as collected otherwise.</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>dm <span class="ot">&lt;-</span> dm_raw <span class="sc">%&gt;%</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">SUBJID =</span> <span class="fu">substr</span>(PATNUM, <span class="dv">5</span>, <span class="dv">8</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(oak_id, raw_source, patient_number, SUBJID) <span class="sc">%&gt;%</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_no_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.AGE"</span>, <span class="at">tgt_var =</span> <span class="st">"AGE"</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>               <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hardcode_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.AGE"</span>, <span class="at">tgt_var =</span> <span class="st">"AGEU"</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>              <span class="at">tgt_val =</span> <span class="st">"Year"</span>, <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C66781"</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>              <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.SEX"</span>, <span class="at">tgt_var =</span> <span class="st">"SEX"</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C66731"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.ETHNIC"</span>, <span class="at">tgt_var =</span> <span class="st">"ETHNIC"</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C66790"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.RACE"</span>, <span class="at">tgt_var =</span> <span class="st">"RACE"</span>,</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C74457"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"PLANNED_ARM"</span>, <span class="at">tgt_var =</span> <span class="st">"ARM"</span>,</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"ARM"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_no_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"PLANNED_ARMCD"</span>, <span class="at">tgt_var =</span> <span class="st">"ARMCD"</span>,</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>               <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"ACTUAL_ARM"</span>, <span class="at">tgt_var =</span> <span class="st">"ACTARM"</span>,</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"ARM"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_no_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"ACTUAL_ARMCD"</span>, <span class="at">tgt_var =</span> <span class="st">"ACTARMCD"</span>,</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>               <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_datetime</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"COL_DT"</span>, <span class="at">tgt_var =</span> <span class="st">"DMDTC"</span>,</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>                  <span class="at">raw_fmt =</span> <span class="fu">c</span>(<span class="st">"m/d/y"</span>), <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</section>
+<section id="reference-dates-from-the-raw-data" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="reference-dates-from-the-raw-data"><span class="header-section-number">3.4</span> Reference dates from the raw data</h2>
+<p>First and last dose come from the exposure data, consent from demographics, and death from disposition. RFPENDTC here is the raw disposition collection date-time, used below as one candidate for the end of participation.</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>ref_date_conf_df <span class="ot">&lt;-</span> tibble<span class="sc">::</span><span class="fu">tribble</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>raw_dataset_name, <span class="sc">~</span>date_var,    <span class="sc">~</span>time_var, <span class="sc">~</span>dformat,      <span class="sc">~</span>tformat, <span class="sc">~</span>sdtm_var_name,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ec_raw"</span>,          <span class="st">"IT.ECSTDAT"</span>, <span class="cn">NA</span>,        <span class="st">"dd-mmm-yyyy"</span>, <span class="cn">NA</span>,       <span class="st">"RFXSTDTC"</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ec_raw"</span>,          <span class="st">"IT.ECENDAT"</span>, <span class="cn">NA</span>,        <span class="st">"dd-mmm-yyyy"</span>, <span class="cn">NA</span>,       <span class="st">"RFXENDTC"</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ec_raw"</span>,          <span class="st">"IT.ECSTDAT"</span>, <span class="cn">NA</span>,        <span class="st">"dd-mmm-yyyy"</span>, <span class="cn">NA</span>,       <span class="st">"RFSTDTC"</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"dm_raw"</span>,          <span class="st">"IC_DT"</span>,      <span class="cn">NA</span>,        <span class="st">"mm/dd/yyyy"</span>,  <span class="cn">NA</span>,       <span class="st">"RFICDTC"</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ds_raw"</span>,          <span class="st">"DSDTCOL"</span>,    <span class="st">"DSTMCOL"</span>, <span class="st">"mm-dd-yyyy"</span>,  <span class="st">"H:M"</span>,    <span class="st">"RFPENDTC"</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ds_raw"</span>,          <span class="st">"DEATHDT"</span>,    <span class="cn">NA</span>,        <span class="st">"mm/dd/yyyy"</span>,  <span class="cn">NA</span>,       <span class="st">"DTHDTC"</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>raw_list <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">ec_raw =</span> ec_raw, <span class="at">ds_raw =</span> ds_raw, <span class="at">dm_raw =</span> dm_raw)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>dm <span class="ot">&lt;-</span> dm <span class="sc">%&gt;%</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFSTDTC"</span>,  <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFXSTDTC"</span>, <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFXENDTC"</span>, <span class="at">min_max =</span> <span class="st">"max"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFICDTC"</span>,  <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFPENDTC"</span>, <span class="at">min_max =</span> <span class="st">"max"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"DTHDTC"</span>,   <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</section>
+<section id="end-of-treatment-and-end-of-participation" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="end-of-treatment-and-end-of-participation"><span class="header-section-number">3.5</span> End of treatment and end of participation</h2>
+<p>RFENDTC is the date of the disposition event, for dosed subjects only. RFPENDTC is the latest contact date across the raw disposition collection, the visit data (SV) and the disposition data (DS), keeping the time where one exists. DS and SV are taken from <code>pharmaversesdtm</code>, because those domains are not built from raw data in this version (see notes to file).</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>ds_sdtm <span class="ot">&lt;-</span> pharmaversesdtm<span class="sc">::</span>ds</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>rfend <span class="ot">&lt;-</span> ds_sdtm <span class="sc">%&gt;%</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(DSCAT <span class="sc">==</span> <span class="st">"DISPOSITION EVENT"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(USUBJID) <span class="sc">%&gt;%</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">RFENDTC =</span> <span class="fu">max</span>(DSSTDTC, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>cand <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  dm <span class="sc">%&gt;%</span> <span class="fu">transmute</span>(<span class="at">USUBJID =</span> <span class="fu">paste0</span>(<span class="st">"01-"</span>, patient_number), <span class="at">dtc =</span> <span class="fu">as.character</span>(RFPENDTC)),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  pharmaversesdtm<span class="sc">::</span>sv <span class="sc">%&gt;%</span> <span class="fu">transmute</span>(USUBJID, <span class="at">dtc =</span> SVSTDTC),</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  ds_sdtm <span class="sc">%&gt;%</span> <span class="fu">transmute</span>(USUBJID, <span class="at">dtc =</span> DSSTDTC)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(dtc), dtc <span class="sc">!=</span> <span class="st">""</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>rfpend <span class="ot">&lt;-</span> cand <span class="sc">%&gt;%</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">d =</span> <span class="fu">substr</span>(dtc, <span class="dv">1</span>, <span class="dv">10</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(USUBJID) <span class="sc">%&gt;%</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(d), <span class="fu">desc</span>(<span class="fu">nchar</span>(dtc)), <span class="at">.by_group =</span> <span class="cn">TRUE</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(USUBJID, <span class="at">RFPENDTC =</span> dtc)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</section>
+<section id="identifiers-and-final-dm" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="identifiers-and-final-dm"><span class="header-section-number">3.6</span> Identifiers and final DM</h2>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>dm_final <span class="ot">&lt;-</span> dm <span class="sc">%&gt;%</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>RFPENDTC) <span class="sc">%&gt;%</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(dm_raw, oak_id, STUDY, PATNUM, COUNTRY), <span class="at">by =</span> <span class="st">"oak_id"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">STUDYID =</span> STUDY,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">DOMAIN  =</span> <span class="st">"DM"</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">USUBJID =</span> <span class="fu">paste0</span>(<span class="st">"01-"</span>, PATNUM),</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">SITEID  =</span> <span class="fu">substr</span>(PATNUM, <span class="dv">1</span>, <span class="dv">3</span>),</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">DTHFL   =</span> <span class="fu">if_else</span>(<span class="sc">!</span><span class="fu">is.na</span>(DTHDTC), <span class="st">"Y"</span>, <span class="cn">NA_character_</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">derive_study_day</span>(<span class="at">sdtm_in =</span> ., <span class="at">dm_domain =</span> ., <span class="at">tgdt =</span> <span class="st">"DMDTC"</span>,</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>                   <span class="at">refdt =</span> <span class="st">"RFXSTDTC"</span>, <span class="at">study_day_var =</span> <span class="st">"DMDY"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">ends_with</span>(<span class="st">"DTC"</span>), as.character)) <span class="sc">%&gt;%</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(rfend,  <span class="at">by =</span> <span class="st">"USUBJID"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(rfpend, <span class="at">by =</span> <span class="st">"USUBJID"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">RFENDTC  =</span> <span class="fu">if_else</span>(<span class="fu">is.na</span>(RFSTDTC), <span class="cn">NA_character_</span>, RFENDTC),</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">ARM      =</span> <span class="fu">recode</span>(ARM,    <span class="st">"PLACEBO"</span> <span class="ot">=</span> <span class="st">"Placebo"</span>, <span class="st">"SCREEN FAILURE"</span> <span class="ot">=</span> <span class="st">"Screen Failure"</span>),</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">ACTARM   =</span> <span class="fu">recode</span>(ACTARM, <span class="st">"PLACEBO"</span> <span class="ot">=</span> <span class="st">"Placebo"</span>, <span class="st">"SCREEN FAILURE"</span> <span class="ot">=</span> <span class="st">"Screen Failure"</span>),</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">ARMNRS   =</span> <span class="fu">if_else</span>(ARM <span class="sc">==</span> <span class="st">"Screen Failure"</span>, <span class="st">"SCREEN FAILURE"</span>, <span class="cn">NA_character_</span>),</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">ACTARMUD =</span> <span class="cn">NA_character_</span>,</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">DMDY     =</span> <span class="fu">as.numeric</span>(DMDY)</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(STUDYID, DOMAIN, USUBJID, SUBJID, RFSTDTC, RFENDTC, RFXSTDTC, RFXENDTC,</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>         RFICDTC, RFPENDTC, DTHDTC, DTHFL, SITEID, AGE, AGEU, SEX, RACE, ETHNIC,</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>         ARMCD, ARM, ACTARMCD, ACTARM, ARMNRS, ACTARMUD, COUNTRY, DMDTC, DMDY)</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">"data/sdtm"</span>, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(dm_final, <span class="st">"data/sdtm/dm.rds"</span>)</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(dm_final, ARM)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 2
+  ARM                      n
+  &lt;chr&gt;                &lt;int&gt;
+1 Placebo                 86
+2 Screen Failure          52
+3 Xanomeline High Dose    84
+4 Xanomeline Low Dose     84</code></pre>
+</div>
+</div>
+</section>
+<section id="qc-against-the-reference-dm" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="qc-against-the-reference-dm"><span class="header-section-number">3.7</span> QC against the reference DM</h2>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>dm_ref <span class="ot">&lt;-</span> pharmaversesdtm<span class="sc">::</span>dm</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>qc <span class="ot">&lt;-</span> <span class="fu">diffdf</span>(<span class="at">base =</span> dm_ref, <span class="at">compare =</span> dm_final, <span class="at">keys =</span> <span class="st">"USUBJID"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in diffdf(base = dm_ref, compare = dm_final, keys = "USUBJID"): 
+There are columns in BASE and COMPARE with differing attributes !!
+There are columns in BASE that are not in COMPARE !!
+Not all Values Compared Equal</code></pre>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>qc</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Differences found between the objects!
+
+Summary of BASE and COMPARE
+  ==================================================================
+    PROPERTY             BASE                       COMP            
+  ------------------------------------------------------------------
+      Name              dm_ref                    dm_final          
+     Class     "tbl_df, tbl, data.frame"  "tbl_df, tbl, data.frame" 
+    Rows(#)               306                        306            
+   Columns(#)             28                         27             
+  ------------------------------------------------------------------
+
+
+There are columns in BASE and COMPARE with differing attributes !!
+First 10 of 27 rows are shown in table below
+  =======================================================================
+   VARIABLE  ATTR_NAME              VALUES.BASE              VALUES.COMP 
+  -----------------------------------------------------------------------
+    ACTARM     label        "Description of Actual Arm"         NULL     
+   ACTARMCD    label             "Actual Arm Code"              NULL     
+   ACTARMUD    label    "Description of Unplanned Actua..."     NULL     
+     AGE       label                    Age                     NULL     
+     AGEU      label                "Age Units"                 NULL     
+     ARM       label       "Description of Planned Arm"         NULL     
+    ARMCD      label            "Planned Arm Code"              NULL     
+    ARMNRS     label    "Reason Arm and/or Actual Arm i..."     NULL     
+   COUNTRY     label                  Country                   NULL     
+    DMDTC      label         "Date/Time of Collection"          NULL     
+  -----------------------------------------------------------------------
+
+
+There are columns in BASE that are not in COMPARE !!
+  =========
+   COLUMNS 
+  ---------
+   BRTHDTC 
+  ---------
+
+
+Not all Values Compared Equal
+  =============================
+   Variable  No of Differences 
+  -----------------------------
+   RFENDTC            1        
+   RFICDTC          254        
+   RFPENDTC          37        
+  -----------------------------
+
+
+  ===============================================
+   VARIABLE    USUBJID       BASE      COMPARE   
+  -----------------------------------------------
+   RFENDTC   01-710-1083  2013-08-03  2013-08-02 
+  -----------------------------------------------
+
+
+First 10 of 254 rows are shown in table below
+  =========================================
+   VARIABLE    USUBJID    BASE   COMPARE   
+  -----------------------------------------
+   RFICDTC   01-701-1015  &lt;NA&gt;  2013-12-26 
+   RFICDTC   01-701-1023  &lt;NA&gt;  2012-07-29 
+   RFICDTC   01-701-1028  &lt;NA&gt;  2013-07-12 
+   RFICDTC   01-701-1033  &lt;NA&gt;  2014-03-11 
+   RFICDTC   01-701-1034  &lt;NA&gt;  2014-06-24 
+   RFICDTC   01-701-1047  &lt;NA&gt;  2013-02-05 
+   RFICDTC   01-701-1097  &lt;NA&gt;  2013-12-25 
+   RFICDTC   01-701-1111  &lt;NA&gt;  2012-08-31 
+   RFICDTC   01-701-1115  &lt;NA&gt;  2012-11-23 
+   RFICDTC   01-701-1118  &lt;NA&gt;  2014-03-05 
+  -----------------------------------------
+
+
+First 10 of 37 rows are shown in table below
+  ===============================================
+   VARIABLE    USUBJID       BASE      COMPARE   
+  -----------------------------------------------
+   RFPENDTC  01-701-1057  2013-12-27  2013-12-20 
+   RFPENDTC  01-701-1145  2013-09-19  2013-09-05 
+   RFPENDTC  01-701-1240  2013-09-24  2013-09-22 
+   RFPENDTC  01-701-1307  2014-01-02  2013-12-08 
+   RFPENDTC  01-701-1356  2014-05-28  2014-04-01 
+   RFPENDTC  01-701-1369  2013-09-30  2013-09-18 
+   RFPENDTC  01-701-1386  2014-01-07  2013-12-28 
+   RFPENDTC  01-701-1411  2012-11-24  2012-11-14 
+   RFPENDTC  01-703-1396  2014-02-27  2014-02-09 
+   RFPENDTC  01-705-1011  2013-09-13  2013-09-01 
+  -----------------------------------------------</code></pre>
+</div>
+</div>
+<p>The first comparison showed 813 differing values across five variables. After investigation and fixes, the remaining differences are all explained below.</p>
+</section>
+<section id="notes-to-file" class="level2" data-number="3.8">
+<h2 data-number="3.8" class="anchored" data-anchor-id="notes-to-file"><span class="header-section-number">3.8</span> Notes to file</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Variable</th>
+<th>Finding</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NTF-01</td>
+<td>ARM, ACTARM</td>
+<td>“Placebo” and “Screen Failure” are not in the study ARM codelist, so the CT lookup upper-cased them</td>
+<td>Recoded to the collected case; now match the reference</td>
+</tr>
+<tr class="even">
+<td>NTF-02</td>
+<td>RFENDTC, RFPENDTC</td>
+<td>Raw collection date-times gave dates that differed from the reference in 133 and 156 subjects</td>
+<td>Rules derived from the reference: RFENDTC = disposition event date (dosed subjects only); RFPENDTC = latest contact date across raw DS, SV and DS</td>
+</tr>
+<tr class="odd">
+<td>NTF-03</td>
+<td>RFENDTC, RFPENDTC</td>
+<td>DS and SV are not built from raw data in this version</td>
+<td>Taken from <code>pharmaversesdtm</code> DS and SV</td>
+</tr>
+<tr class="even">
+<td>NTF-04</td>
+<td>RFENDTC</td>
+<td>1 subject (01-710-1083, died) differs by one day; the reference date is not in any available source domain</td>
+<td>Documented; not reproducible from available data</td>
+</tr>
+<tr class="odd">
+<td>NTF-05</td>
+<td>RFPENDTC</td>
+<td>37 subjects, mostly screen failures, have a later reference date than any date in SV, DS, LB or VS</td>
+<td>Documented; not reproducible from available data</td>
+</tr>
+<tr class="even">
+<td>NTF-06</td>
+<td>RFICDTC</td>
+<td>Reference DM is empty; the raw data holds consent dates for 254 subjects</td>
+<td>Mapped from raw <code>IC_DT</code>; difference accepted</td>
+</tr>
+<tr class="odd">
+<td>NTF-07</td>
+<td>BRTHDTC</td>
+<td>Present in the reference but not collected in the raw data</td>
+<td>Not mapped</td>
+</tr>
+<tr class="even">
+<td>NTF-08</td>
+<td>All</td>
+<td>Variable labels are absent</td>
+<td>Applied at XPT export (chapter 9)</td>
+</tr>
+</tbody>
+</table>
 
 
 <!-- -->
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -758,9 +1120,193 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># SDTM DM from raw data</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>*Coming soon.*</span></code><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb12" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># SDTM DM from raw data</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>This chapter maps the raw demographics data from <span class="in">`pharmaverseraw`</span> to the SDTM DM</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>domain with <span class="in">`sdtm.oak`</span>, following the annotated CRF, and then validates the</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>result against the reference DM in <span class="in">`pharmaversesdtm`</span>.</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## Setup</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sdtm.oak)</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(diffdf)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>dm_raw <span class="ot">&lt;-</span> pharmaverseraw<span class="sc">::</span>dm_raw</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>ds_raw <span class="ot">&lt;-</span> pharmaverseraw<span class="sc">::</span>ds_raw</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>ec_raw <span class="ot">&lt;-</span> pharmaverseraw<span class="sc">::</span>ec_raw</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a><span class="co"># CDISC controlled terminology for this study</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>study_ct <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"specs/sdtm_ct.csv"</span>)</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>The raw demographics data holds <span class="in">`r nrow(dm_raw)`</span> subjects, including screen failures.</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a><span class="fu">## Record identifiers</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>Each raw record gets an ID, so every mapped variable can be joined back to the</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>record it came from.</span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>dm_raw <span class="ot">&lt;-</span> dm_raw <span class="sc">%&gt;%</span> <span class="fu">generate_oak_id_vars</span>(<span class="at">pat_var =</span> <span class="st">"PATNUM"</span>, <span class="at">raw_src =</span> <span class="st">"dm_raw"</span>)</span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>ds_raw <span class="ot">&lt;-</span> ds_raw <span class="sc">%&gt;%</span> <span class="fu">generate_oak_id_vars</span>(<span class="at">pat_var =</span> <span class="st">"PATNUM"</span>, <span class="at">raw_src =</span> <span class="st">"ds_raw"</span>)</span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a>ec_raw <span class="ot">&lt;-</span> ec_raw <span class="sc">%&gt;%</span> <span class="fu">generate_oak_id_vars</span>(<span class="at">pat_var =</span> <span class="st">"PATNUM"</span>, <span class="at">raw_src =</span> <span class="st">"ec_raw"</span>)</span>
+<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a><span class="fu">## Demographic variables</span></span>
+<span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>Collected values are converted to CDISC controlled terms where a codelist</span>
+<span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a>applies (SEX, ETHNIC, RACE, AGEU) and copied as collected otherwise.</span>
+<span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-47"><a href="#cb12-47" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb12-48"><a href="#cb12-48" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb12-49"><a href="#cb12-49" aria-hidden="true" tabindex="-1"></a>dm <span class="ot">&lt;-</span> dm_raw <span class="sc">%&gt;%</span></span>
+<span id="cb12-50"><a href="#cb12-50" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">SUBJID =</span> <span class="fu">substr</span>(PATNUM, <span class="dv">5</span>, <span class="dv">8</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb12-51"><a href="#cb12-51" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(oak_id, raw_source, patient_number, SUBJID) <span class="sc">%&gt;%</span></span>
+<span id="cb12-52"><a href="#cb12-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_no_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.AGE"</span>, <span class="at">tgt_var =</span> <span class="st">"AGE"</span>,</span>
+<span id="cb12-53"><a href="#cb12-53" aria-hidden="true" tabindex="-1"></a>               <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-54"><a href="#cb12-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hardcode_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.AGE"</span>, <span class="at">tgt_var =</span> <span class="st">"AGEU"</span>,</span>
+<span id="cb12-55"><a href="#cb12-55" aria-hidden="true" tabindex="-1"></a>              <span class="at">tgt_val =</span> <span class="st">"Year"</span>, <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C66781"</span>,</span>
+<span id="cb12-56"><a href="#cb12-56" aria-hidden="true" tabindex="-1"></a>              <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-57"><a href="#cb12-57" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.SEX"</span>, <span class="at">tgt_var =</span> <span class="st">"SEX"</span>,</span>
+<span id="cb12-58"><a href="#cb12-58" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C66731"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-59"><a href="#cb12-59" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.ETHNIC"</span>, <span class="at">tgt_var =</span> <span class="st">"ETHNIC"</span>,</span>
+<span id="cb12-60"><a href="#cb12-60" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C66790"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-61"><a href="#cb12-61" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"IT.RACE"</span>, <span class="at">tgt_var =</span> <span class="st">"RACE"</span>,</span>
+<span id="cb12-62"><a href="#cb12-62" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"C74457"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-63"><a href="#cb12-63" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"PLANNED_ARM"</span>, <span class="at">tgt_var =</span> <span class="st">"ARM"</span>,</span>
+<span id="cb12-64"><a href="#cb12-64" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"ARM"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-65"><a href="#cb12-65" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_no_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"PLANNED_ARMCD"</span>, <span class="at">tgt_var =</span> <span class="st">"ARMCD"</span>,</span>
+<span id="cb12-66"><a href="#cb12-66" aria-hidden="true" tabindex="-1"></a>               <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-67"><a href="#cb12-67" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"ACTUAL_ARM"</span>, <span class="at">tgt_var =</span> <span class="st">"ACTARM"</span>,</span>
+<span id="cb12-68"><a href="#cb12-68" aria-hidden="true" tabindex="-1"></a>            <span class="at">ct_spec =</span> study_ct, <span class="at">ct_clst =</span> <span class="st">"ARM"</span>, <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-69"><a href="#cb12-69" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_no_ct</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"ACTUAL_ARMCD"</span>, <span class="at">tgt_var =</span> <span class="st">"ACTARMCD"</span>,</span>
+<span id="cb12-70"><a href="#cb12-70" aria-hidden="true" tabindex="-1"></a>               <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>()) <span class="sc">%&gt;%</span></span>
+<span id="cb12-71"><a href="#cb12-71" aria-hidden="true" tabindex="-1"></a>  <span class="fu">assign_datetime</span>(<span class="at">raw_dat =</span> dm_raw, <span class="at">raw_var =</span> <span class="st">"COL_DT"</span>, <span class="at">tgt_var =</span> <span class="st">"DMDTC"</span>,</span>
+<span id="cb12-72"><a href="#cb12-72" aria-hidden="true" tabindex="-1"></a>                  <span class="at">raw_fmt =</span> <span class="fu">c</span>(<span class="st">"m/d/y"</span>), <span class="at">id_vars =</span> <span class="fu">oak_id_vars</span>())</span>
+<span id="cb12-73"><a href="#cb12-73" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb12-74"><a href="#cb12-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-75"><a href="#cb12-75" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reference dates from the raw data</span></span>
+<span id="cb12-76"><a href="#cb12-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-77"><a href="#cb12-77" aria-hidden="true" tabindex="-1"></a>First and last dose come from the exposure data, consent from demographics, and</span>
+<span id="cb12-78"><a href="#cb12-78" aria-hidden="true" tabindex="-1"></a>death from disposition. RFPENDTC here is the raw disposition collection</span>
+<span id="cb12-79"><a href="#cb12-79" aria-hidden="true" tabindex="-1"></a>date-time, used below as one candidate for the end of participation.</span>
+<span id="cb12-80"><a href="#cb12-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-83"><a href="#cb12-83" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb12-84"><a href="#cb12-84" aria-hidden="true" tabindex="-1"></a>ref_date_conf_df <span class="ot">&lt;-</span> tibble<span class="sc">::</span><span class="fu">tribble</span>(</span>
+<span id="cb12-85"><a href="#cb12-85" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>raw_dataset_name, <span class="sc">~</span>date_var,    <span class="sc">~</span>time_var, <span class="sc">~</span>dformat,      <span class="sc">~</span>tformat, <span class="sc">~</span>sdtm_var_name,</span>
+<span id="cb12-86"><a href="#cb12-86" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ec_raw"</span>,          <span class="st">"IT.ECSTDAT"</span>, <span class="cn">NA</span>,        <span class="st">"dd-mmm-yyyy"</span>, <span class="cn">NA</span>,       <span class="st">"RFXSTDTC"</span>,</span>
+<span id="cb12-87"><a href="#cb12-87" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ec_raw"</span>,          <span class="st">"IT.ECENDAT"</span>, <span class="cn">NA</span>,        <span class="st">"dd-mmm-yyyy"</span>, <span class="cn">NA</span>,       <span class="st">"RFXENDTC"</span>,</span>
+<span id="cb12-88"><a href="#cb12-88" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ec_raw"</span>,          <span class="st">"IT.ECSTDAT"</span>, <span class="cn">NA</span>,        <span class="st">"dd-mmm-yyyy"</span>, <span class="cn">NA</span>,       <span class="st">"RFSTDTC"</span>,</span>
+<span id="cb12-89"><a href="#cb12-89" aria-hidden="true" tabindex="-1"></a>  <span class="st">"dm_raw"</span>,          <span class="st">"IC_DT"</span>,      <span class="cn">NA</span>,        <span class="st">"mm/dd/yyyy"</span>,  <span class="cn">NA</span>,       <span class="st">"RFICDTC"</span>,</span>
+<span id="cb12-90"><a href="#cb12-90" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ds_raw"</span>,          <span class="st">"DSDTCOL"</span>,    <span class="st">"DSTMCOL"</span>, <span class="st">"mm-dd-yyyy"</span>,  <span class="st">"H:M"</span>,    <span class="st">"RFPENDTC"</span>,</span>
+<span id="cb12-91"><a href="#cb12-91" aria-hidden="true" tabindex="-1"></a>  <span class="st">"ds_raw"</span>,          <span class="st">"DEATHDT"</span>,    <span class="cn">NA</span>,        <span class="st">"mm/dd/yyyy"</span>,  <span class="cn">NA</span>,       <span class="st">"DTHDTC"</span></span>
+<span id="cb12-92"><a href="#cb12-92" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-93"><a href="#cb12-93" aria-hidden="true" tabindex="-1"></a>raw_list <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">ec_raw =</span> ec_raw, <span class="at">ds_raw =</span> ds_raw, <span class="at">dm_raw =</span> dm_raw)</span>
+<span id="cb12-94"><a href="#cb12-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-95"><a href="#cb12-95" aria-hidden="true" tabindex="-1"></a>dm <span class="ot">&lt;-</span> dm <span class="sc">%&gt;%</span></span>
+<span id="cb12-96"><a href="#cb12-96" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFSTDTC"</span>,  <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb12-97"><a href="#cb12-97" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFXSTDTC"</span>, <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb12-98"><a href="#cb12-98" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFXENDTC"</span>, <span class="at">min_max =</span> <span class="st">"max"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb12-99"><a href="#cb12-99" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFICDTC"</span>,  <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb12-100"><a href="#cb12-100" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"RFPENDTC"</span>, <span class="at">min_max =</span> <span class="st">"max"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list) <span class="sc">%&gt;%</span></span>
+<span id="cb12-101"><a href="#cb12-101" aria-hidden="true" tabindex="-1"></a>  <span class="fu">oak_cal_ref_dates</span>(<span class="at">der_var =</span> <span class="st">"DTHDTC"</span>,   <span class="at">min_max =</span> <span class="st">"min"</span>, <span class="at">ref_date_config_df =</span> ref_date_conf_df, <span class="at">raw_source =</span> raw_list)</span>
+<span id="cb12-102"><a href="#cb12-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb12-103"><a href="#cb12-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-104"><a href="#cb12-104" aria-hidden="true" tabindex="-1"></a><span class="fu">## End of treatment and end of participation</span></span>
+<span id="cb12-105"><a href="#cb12-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-106"><a href="#cb12-106" aria-hidden="true" tabindex="-1"></a>RFENDTC is the date of the disposition event, for dosed subjects only.</span>
+<span id="cb12-107"><a href="#cb12-107" aria-hidden="true" tabindex="-1"></a>RFPENDTC is the latest contact date across the raw disposition collection,</span>
+<span id="cb12-108"><a href="#cb12-108" aria-hidden="true" tabindex="-1"></a>the visit data (SV) and the disposition data (DS), keeping the time where one</span>
+<span id="cb12-109"><a href="#cb12-109" aria-hidden="true" tabindex="-1"></a>exists. DS and SV are taken from <span class="in">`pharmaversesdtm`</span>, because those domains are</span>
+<span id="cb12-110"><a href="#cb12-110" aria-hidden="true" tabindex="-1"></a>not built from raw data in this version (see notes to file).</span>
+<span id="cb12-111"><a href="#cb12-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-114"><a href="#cb12-114" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb12-115"><a href="#cb12-115" aria-hidden="true" tabindex="-1"></a>ds_sdtm <span class="ot">&lt;-</span> pharmaversesdtm<span class="sc">::</span>ds</span>
+<span id="cb12-116"><a href="#cb12-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-117"><a href="#cb12-117" aria-hidden="true" tabindex="-1"></a>rfend <span class="ot">&lt;-</span> ds_sdtm <span class="sc">%&gt;%</span></span>
+<span id="cb12-118"><a href="#cb12-118" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(DSCAT <span class="sc">==</span> <span class="st">"DISPOSITION EVENT"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-119"><a href="#cb12-119" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(USUBJID) <span class="sc">%&gt;%</span></span>
+<span id="cb12-120"><a href="#cb12-120" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">RFENDTC =</span> <span class="fu">max</span>(DSSTDTC, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb12-121"><a href="#cb12-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-122"><a href="#cb12-122" aria-hidden="true" tabindex="-1"></a>cand <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb12-123"><a href="#cb12-123" aria-hidden="true" tabindex="-1"></a>  dm <span class="sc">%&gt;%</span> <span class="fu">transmute</span>(<span class="at">USUBJID =</span> <span class="fu">paste0</span>(<span class="st">"01-"</span>, patient_number), <span class="at">dtc =</span> <span class="fu">as.character</span>(RFPENDTC)),</span>
+<span id="cb12-124"><a href="#cb12-124" aria-hidden="true" tabindex="-1"></a>  pharmaversesdtm<span class="sc">::</span>sv <span class="sc">%&gt;%</span> <span class="fu">transmute</span>(USUBJID, <span class="at">dtc =</span> SVSTDTC),</span>
+<span id="cb12-125"><a href="#cb12-125" aria-hidden="true" tabindex="-1"></a>  ds_sdtm <span class="sc">%&gt;%</span> <span class="fu">transmute</span>(USUBJID, <span class="at">dtc =</span> DSSTDTC)</span>
+<span id="cb12-126"><a href="#cb12-126" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-127"><a href="#cb12-127" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(dtc), dtc <span class="sc">!=</span> <span class="st">""</span>)</span>
+<span id="cb12-128"><a href="#cb12-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-129"><a href="#cb12-129" aria-hidden="true" tabindex="-1"></a>rfpend <span class="ot">&lt;-</span> cand <span class="sc">%&gt;%</span></span>
+<span id="cb12-130"><a href="#cb12-130" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">d =</span> <span class="fu">substr</span>(dtc, <span class="dv">1</span>, <span class="dv">10</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb12-131"><a href="#cb12-131" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(USUBJID) <span class="sc">%&gt;%</span></span>
+<span id="cb12-132"><a href="#cb12-132" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(d), <span class="fu">desc</span>(<span class="fu">nchar</span>(dtc)), <span class="at">.by_group =</span> <span class="cn">TRUE</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-133"><a href="#cb12-133" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-134"><a href="#cb12-134" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb12-135"><a href="#cb12-135" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(USUBJID, <span class="at">RFPENDTC =</span> dtc)</span>
+<span id="cb12-136"><a href="#cb12-136" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb12-137"><a href="#cb12-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-138"><a href="#cb12-138" aria-hidden="true" tabindex="-1"></a><span class="fu">## Identifiers and final DM</span></span>
+<span id="cb12-139"><a href="#cb12-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-142"><a href="#cb12-142" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb12-143"><a href="#cb12-143" aria-hidden="true" tabindex="-1"></a>dm_final <span class="ot">&lt;-</span> dm <span class="sc">%&gt;%</span></span>
+<span id="cb12-144"><a href="#cb12-144" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>RFPENDTC) <span class="sc">%&gt;%</span></span>
+<span id="cb12-145"><a href="#cb12-145" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(dm_raw, oak_id, STUDY, PATNUM, COUNTRY), <span class="at">by =</span> <span class="st">"oak_id"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-146"><a href="#cb12-146" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb12-147"><a href="#cb12-147" aria-hidden="true" tabindex="-1"></a>    <span class="at">STUDYID =</span> STUDY,</span>
+<span id="cb12-148"><a href="#cb12-148" aria-hidden="true" tabindex="-1"></a>    <span class="at">DOMAIN  =</span> <span class="st">"DM"</span>,</span>
+<span id="cb12-149"><a href="#cb12-149" aria-hidden="true" tabindex="-1"></a>    <span class="at">USUBJID =</span> <span class="fu">paste0</span>(<span class="st">"01-"</span>, PATNUM),</span>
+<span id="cb12-150"><a href="#cb12-150" aria-hidden="true" tabindex="-1"></a>    <span class="at">SITEID  =</span> <span class="fu">substr</span>(PATNUM, <span class="dv">1</span>, <span class="dv">3</span>),</span>
+<span id="cb12-151"><a href="#cb12-151" aria-hidden="true" tabindex="-1"></a>    <span class="at">DTHFL   =</span> <span class="fu">if_else</span>(<span class="sc">!</span><span class="fu">is.na</span>(DTHDTC), <span class="st">"Y"</span>, <span class="cn">NA_character_</span>)</span>
+<span id="cb12-152"><a href="#cb12-152" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb12-153"><a href="#cb12-153" aria-hidden="true" tabindex="-1"></a>  <span class="fu">derive_study_day</span>(<span class="at">sdtm_in =</span> ., <span class="at">dm_domain =</span> ., <span class="at">tgdt =</span> <span class="st">"DMDTC"</span>,</span>
+<span id="cb12-154"><a href="#cb12-154" aria-hidden="true" tabindex="-1"></a>                   <span class="at">refdt =</span> <span class="st">"RFXSTDTC"</span>, <span class="at">study_day_var =</span> <span class="st">"DMDY"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-155"><a href="#cb12-155" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">ends_with</span>(<span class="st">"DTC"</span>), as.character)) <span class="sc">%&gt;%</span></span>
+<span id="cb12-156"><a href="#cb12-156" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(rfend,  <span class="at">by =</span> <span class="st">"USUBJID"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-157"><a href="#cb12-157" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(rfpend, <span class="at">by =</span> <span class="st">"USUBJID"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb12-158"><a href="#cb12-158" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb12-159"><a href="#cb12-159" aria-hidden="true" tabindex="-1"></a>    <span class="at">RFENDTC  =</span> <span class="fu">if_else</span>(<span class="fu">is.na</span>(RFSTDTC), <span class="cn">NA_character_</span>, RFENDTC),</span>
+<span id="cb12-160"><a href="#cb12-160" aria-hidden="true" tabindex="-1"></a>    <span class="at">ARM      =</span> <span class="fu">recode</span>(ARM,    <span class="st">"PLACEBO"</span> <span class="ot">=</span> <span class="st">"Placebo"</span>, <span class="st">"SCREEN FAILURE"</span> <span class="ot">=</span> <span class="st">"Screen Failure"</span>),</span>
+<span id="cb12-161"><a href="#cb12-161" aria-hidden="true" tabindex="-1"></a>    <span class="at">ACTARM   =</span> <span class="fu">recode</span>(ACTARM, <span class="st">"PLACEBO"</span> <span class="ot">=</span> <span class="st">"Placebo"</span>, <span class="st">"SCREEN FAILURE"</span> <span class="ot">=</span> <span class="st">"Screen Failure"</span>),</span>
+<span id="cb12-162"><a href="#cb12-162" aria-hidden="true" tabindex="-1"></a>    <span class="at">ARMNRS   =</span> <span class="fu">if_else</span>(ARM <span class="sc">==</span> <span class="st">"Screen Failure"</span>, <span class="st">"SCREEN FAILURE"</span>, <span class="cn">NA_character_</span>),</span>
+<span id="cb12-163"><a href="#cb12-163" aria-hidden="true" tabindex="-1"></a>    <span class="at">ACTARMUD =</span> <span class="cn">NA_character_</span>,</span>
+<span id="cb12-164"><a href="#cb12-164" aria-hidden="true" tabindex="-1"></a>    <span class="at">DMDY     =</span> <span class="fu">as.numeric</span>(DMDY)</span>
+<span id="cb12-165"><a href="#cb12-165" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb12-166"><a href="#cb12-166" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(STUDYID, DOMAIN, USUBJID, SUBJID, RFSTDTC, RFENDTC, RFXSTDTC, RFXENDTC,</span>
+<span id="cb12-167"><a href="#cb12-167" aria-hidden="true" tabindex="-1"></a>         RFICDTC, RFPENDTC, DTHDTC, DTHFL, SITEID, AGE, AGEU, SEX, RACE, ETHNIC,</span>
+<span id="cb12-168"><a href="#cb12-168" aria-hidden="true" tabindex="-1"></a>         ARMCD, ARM, ACTARMCD, ACTARM, ARMNRS, ACTARMUD, COUNTRY, DMDTC, DMDY)</span>
+<span id="cb12-169"><a href="#cb12-169" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-170"><a href="#cb12-170" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">"data/sdtm"</span>, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb12-171"><a href="#cb12-171" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(dm_final, <span class="st">"data/sdtm/dm.rds"</span>)</span>
+<span id="cb12-172"><a href="#cb12-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-173"><a href="#cb12-173" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(dm_final, ARM)</span>
+<span id="cb12-174"><a href="#cb12-174" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb12-175"><a href="#cb12-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-176"><a href="#cb12-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## QC against the reference DM</span></span>
+<span id="cb12-177"><a href="#cb12-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-180"><a href="#cb12-180" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb12-181"><a href="#cb12-181" aria-hidden="true" tabindex="-1"></a>dm_ref <span class="ot">&lt;-</span> pharmaversesdtm<span class="sc">::</span>dm</span>
+<span id="cb12-182"><a href="#cb12-182" aria-hidden="true" tabindex="-1"></a>qc <span class="ot">&lt;-</span> <span class="fu">diffdf</span>(<span class="at">base =</span> dm_ref, <span class="at">compare =</span> dm_final, <span class="at">keys =</span> <span class="st">"USUBJID"</span>)</span>
+<span id="cb12-183"><a href="#cb12-183" aria-hidden="true" tabindex="-1"></a>qc</span>
+<span id="cb12-184"><a href="#cb12-184" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb12-185"><a href="#cb12-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-186"><a href="#cb12-186" aria-hidden="true" tabindex="-1"></a>The first comparison showed 813 differing values across five variables. After</span>
+<span id="cb12-187"><a href="#cb12-187" aria-hidden="true" tabindex="-1"></a>investigation and fixes, the remaining differences are all explained below.</span>
+<span id="cb12-188"><a href="#cb12-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-189"><a href="#cb12-189" aria-hidden="true" tabindex="-1"></a><span class="fu">## Notes to file</span></span>
+<span id="cb12-190"><a href="#cb12-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-191"><a href="#cb12-191" aria-hidden="true" tabindex="-1"></a>| ID | Variable | Finding | Resolution |</span>
+<span id="cb12-192"><a href="#cb12-192" aria-hidden="true" tabindex="-1"></a>|---|---|---|---|</span>
+<span id="cb12-193"><a href="#cb12-193" aria-hidden="true" tabindex="-1"></a>| NTF-01 | ARM, ACTARM | "Placebo" and "Screen Failure" are not in the study ARM codelist, so the CT lookup upper-cased them | Recoded to the collected case; now match the reference |</span>
+<span id="cb12-194"><a href="#cb12-194" aria-hidden="true" tabindex="-1"></a>| NTF-02 | RFENDTC, RFPENDTC | Raw collection date-times gave dates that differed from the reference in 133 and 156 subjects | Rules derived from the reference: RFENDTC = disposition event date (dosed subjects only); RFPENDTC = latest contact date across raw DS, SV and DS |</span>
+<span id="cb12-195"><a href="#cb12-195" aria-hidden="true" tabindex="-1"></a>| NTF-03 | RFENDTC, RFPENDTC | DS and SV are not built from raw data in this version | Taken from <span class="in">`pharmaversesdtm`</span> DS and SV |</span>
+<span id="cb12-196"><a href="#cb12-196" aria-hidden="true" tabindex="-1"></a>| NTF-04 | RFENDTC | 1 subject (01-710-1083, died) differs by one day; the reference date is not in any available source domain | Documented; not reproducible from available data |</span>
+<span id="cb12-197"><a href="#cb12-197" aria-hidden="true" tabindex="-1"></a>| NTF-05 | RFPENDTC | 37 subjects, mostly screen failures, have a later reference date than any date in SV, DS, LB or VS | Documented; not reproducible from available data |</span>
+<span id="cb12-198"><a href="#cb12-198" aria-hidden="true" tabindex="-1"></a>| NTF-06 | RFICDTC | Reference DM is empty; the raw data holds consent dates for 254 subjects | Mapped from raw <span class="in">`IC_DT`</span>; difference accepted |</span>
+<span id="cb12-199"><a href="#cb12-199" aria-hidden="true" tabindex="-1"></a>| NTF-07 | BRTHDTC | Present in the reference but not collected in the raw data | Not mapped |</span>
+<span id="cb12-200"><a href="#cb12-200" aria-hidden="true" tabindex="-1"></a>| NTF-08 | All | Variable labels are absent | Applied at XPT export (chapter 9) |</span>
+</code><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></pre></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
