@@ -74,7 +74,7 @@
     "href": "01-sap.html#handling-of-missing-and-partial-data",
     "title": "2  Statistical analysis plan",
     "section": "2.7 Handling of missing and partial data",
-    "text": "2.7 Handling of missing and partial data\n\nPartial AE start dates: a missing day is imputed as the first day of the month, and a missing month as January; if the imputed date falls before the first dose in the same month (or year), the first dose date is used instead. Imputed dates are flagged (ASTDTF).\nCensoring: subjects without a dermatologic event are censored at their last dose date (TRTEDT).\nNo other imputation is performed.",
+    "text": "2.7 Handling of missing and partial data\n\nPartial AE start dates: a missing day is imputed as the first day of the month, and a missing month as January; if the imputed date falls before the first dose in the same month (or year), the first dose date is used instead. Imputed dates are flagged (ASTDTF).\nCensoring: subjects without a dermatologic event are censored at their last dose date (TRTEDT), or at end of study if no last dose is recorded. Only events between first and last dose are counted, so that all subjects are followed over the treatment period.\nCompletely missing AE start dates: the AE is considered treatment-emergent (conservative assumption).",
     "crumbs": [
       "<span class='chapter-number'>2</span>  <span class='chapter-title'>Statistical analysis plan</span>"
     ]
@@ -294,7 +294,47 @@
     "href": "05-adsl.html",
     "title": "6  ADSL",
     "section": "",
-    "text": "Coming soon.",
+    "text": "6.1 Setup\nADSL holds one record per subject: treatment, analysis populations, key dates, disposition and baseline characteristics. It is built with admiral from the DM domain created in Chapter 2, plus EX, DS and VS from pharmaversesdtm (not built from raw in this version).\nCode\nlibrary(dplyr)\nlibrary(admiral)\nlibrary(stringr)\nlibrary(diffdf)\n\ndm &lt;- readRDS(\"data/sdtm/dm.rds\")\nex &lt;- pharmaversesdtm::ex\nds &lt;- pharmaversesdtm::ds\nvs &lt;- pharmaversesdtm::vs\n\nex_ext &lt;- ex %&gt;%\n  derive_vars_dtm(dtc = EXSTDTC, new_vars_prefix = \"EXST\") %&gt;%\n  derive_vars_dtm(dtc = EXENDTC, new_vars_prefix = \"EXEN\", time_imputation = \"last\")\n\nds_ext &lt;- ds %&gt;% derive_vars_dt(dtc = DSSTDTC, new_vars_prefix = \"DSST\")\n\n# a dosing record counts if any drug was given; placebo counts as dosed\ndosed &lt;- expr(EXDOSE &gt; 0 | (EXDOSE == 0 & str_detect(EXTRT, \"PLACEBO\")))",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>ADSL</span>"
+    ]
+  },
+  {
+    "objectID": "05-adsl.html#derivation",
+    "href": "05-adsl.html#derivation",
+    "title": "6  ADSL",
+    "section": "6.2 Derivation",
+    "text": "6.2 Derivation\n\n\nCode\nadsl &lt;- dm %&gt;%\n  select(-DOMAIN) %&gt;%\n  mutate(TRT01P = ARM, TRT01A = ACTARM) %&gt;%\n  # first and last dose\n  derive_vars_merged(dataset_add = ex_ext, by_vars = exprs(STUDYID, USUBJID),\n                     filter_add = !!dosed & !is.na(EXSTDTM),\n                     new_vars = exprs(TRTSDTM = EXSTDTM, TRTSTMF = EXSTTMF),\n                     order = exprs(EXSTDTM, EXSEQ), mode = \"first\") %&gt;%\n  derive_vars_merged(dataset_add = ex_ext, by_vars = exprs(STUDYID, USUBJID),\n                     filter_add = !!dosed & !is.na(EXENDTM),\n                     new_vars = exprs(TRTEDTM = EXENDTM, TRTETMF = EXENTMF),\n                     order = exprs(EXENDTM, EXSEQ), mode = \"last\") %&gt;%\n  derive_vars_dtm_to_dt(source_vars = exprs(TRTSDTM, TRTEDTM)) %&gt;%\n  derive_var_trtdurd() %&gt;%\n  # populations\n  derive_var_merged_exist_flag(dataset_add = ex, by_vars = exprs(STUDYID, USUBJID),\n                               new_var = SAFFL, condition = !!dosed,\n                               false_value = \"N\", missing_value = \"N\") %&gt;%\n  derive_var_merged_exist_flag(dataset_add = ds, by_vars = exprs(STUDYID, USUBJID),\n                               new_var = ITTFL, condition = DSDECOD == \"RANDOMIZED\",\n                               false_value = \"N\", missing_value = \"N\") %&gt;%\n  derive_vars_merged(dataset_add = ds_ext, by_vars = exprs(STUDYID, USUBJID),\n                     filter_add = DSDECOD == \"RANDOMIZED\",\n                     new_vars = exprs(RANDDT = DSSTDT)) %&gt;%\n  # end of study status and reason (enrolled subjects only)\n  derive_vars_merged(dataset_add = ds_ext, by_vars = exprs(STUDYID, USUBJID),\n                     filter_add = DSCAT == \"DISPOSITION EVENT\",\n                     new_vars = exprs(DCSDECOD = DSDECOD, EOSDT = DSSTDT),\n                     order = exprs(DSSTDT), mode = \"last\") %&gt;%\n  mutate(\n    EOSSTT  = case_when(DCSDECOD == \"COMPLETED\" ~ \"COMPLETED\",\n                        !is.na(DCSDECOD)       ~ \"DISCONTINUED\"),\n    DCSREAS = if_else(DCSDECOD == \"COMPLETED\", NA_character_, DCSDECOD),\n    across(c(EOSSTT, DCSREAS), ~ if_else(ITTFL == \"Y\", .x, NA_character_)),\n    EOSDT   = if_else(ITTFL == \"Y\", EOSDT, as.Date(NA))\n  ) %&gt;%\n  select(-DCSDECOD) %&gt;%\n  derive_vars_dt(dtc = DTHDTC, new_vars_prefix = \"DTH\") %&gt;%\n  # age groups pre-specified in the SAP\n  mutate(\n    AGEGR1  = case_when(AGE &lt; 65 ~ \"&lt;65\", AGE &lt;= 80 ~ \"65-80\", AGE &gt; 80 ~ \"&gt;80\"),\n    AGEGR1N = case_when(AGE &lt; 65 ~ 1,     AGE &lt;= 80 ~ 2,       AGE &gt; 80 ~ 3)\n  ) %&gt;%\n  # baseline weight and height, then BMI\n  derive_vars_merged(dataset_add = vs, by_vars = exprs(STUDYID, USUBJID),\n                     filter_add = VSTESTCD == \"WEIGHT\" & VSBLFL == \"Y\" & !is.na(VSSTRESN),\n                     new_vars = exprs(WEIGHTBL = VSSTRESN),\n                     order = exprs(VSDTC), mode = \"last\") %&gt;%\n  derive_vars_merged(dataset_add = vs, by_vars = exprs(STUDYID, USUBJID),\n                     filter_add = VSTESTCD == \"HEIGHT\" & !is.na(VSSTRESN),\n                     new_vars = exprs(HEIGHTBL = VSSTRESN),\n                     order = exprs(VSDTC), mode = \"first\") %&gt;%\n  mutate(BMIBL = compute_bmi(height = HEIGHTBL, weight = WEIGHTBL)) %&gt;%\n  as_tibble()\n\ndir.create(\"data/adam\", recursive = TRUE, showWarnings = FALSE)\nsaveRDS(adsl, \"data/adam/adsl.rds\")",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>ADSL</span>"
+    ]
+  },
+  {
+    "objectID": "05-adsl.html#checks",
+    "href": "05-adsl.html#checks",
+    "title": "6  ADSL",
+    "section": "6.3 Checks",
+    "text": "6.3 Checks\n\n\nCode\ncount(adsl, TRT01A, SAFFL) %&gt;% knitr::kable()\n\n\n\n\n\nTRT01A\nSAFFL\nn\n\n\n\n\nPlacebo\nY\n86\n\n\nScreen Failure\nN\n52\n\n\nXanomeline High Dose\nY\n72\n\n\nXanomeline Low Dose\nY\n96\n\n\n\n\n\nCode\ncount(adsl, AGEGR1) %&gt;% knitr::kable()\n\n\n\n\n\nAGEGR1\nn\n\n\n\n\n65-80\n172\n\n\n&lt;65\n42\n\n\n&gt;80\n92\n\n\n\n\n\nCode\ncount(adsl, EOSSTT) %&gt;% knitr::kable()\n\n\n\n\n\nEOSSTT\nn\n\n\n\n\nCOMPLETED\n110\n\n\nDISCONTINUED\n144\n\n\nNA\n52\n\n\n\n\n\nCode\nadsl %&gt;%\n  filter(SAFFL == \"Y\") %&gt;%\n  summarise(across(c(WEIGHTBL, HEIGHTBL, BMIBL, TRTDURD), ~ sum(is.na(.x)))) %&gt;%\n  knitr::kable(caption = \"Missing values among dosed subjects\")\n\n\n\nMissing values among dosed subjects\n\n\nWEIGHTBL\nHEIGHTBL\nBMIBL\nTRTDURD\n\n\n\n\n1\n0\n1\n2\n\n\n\n\n\nTwelve subjects randomised to high dose received low dose, so the safety population by actual treatment is Placebo 86, Low Dose 96, High Dose 72. As the SAP specifies, safety outputs use the actual treatment (TRT01A).",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>ADSL</span>"
+    ]
+  },
+  {
+    "objectID": "05-adsl.html#comparison-with-the-reference-adsl",
+    "href": "05-adsl.html#comparison-with-the-reference-adsl",
+    "title": "6  ADSL",
+    "section": "6.4 Comparison with the reference ADSL",
+    "text": "6.4 Comparison with the reference ADSL\nThe full independent QC is in Chapter 8. Key treatment and population variables are compared here with pharmaverseadam::adsl.\n\n\nCode\nkey_vars &lt;- c(\"USUBJID\", \"TRT01P\", \"TRT01A\", \"SAFFL\", \"TRTSDT\", \"TRTEDT\",\n              \"TRTDURD\", \"RANDDT\", \"EOSSTT\", \"EOSDT\", \"DTHDT\")\n\ndiffdf(base    = select(pharmaverseadam::adsl, all_of(key_vars)),\n       compare = select(adsl, all_of(key_vars)),\n       keys    = \"USUBJID\")\n\n\nWarning in diffdf(base = select(pharmaverseadam::adsl, all_of(key_vars)), : \nThere are columns in BASE and COMPARE with differing attributes !!\n\n\nDifferences found between the objects!\n\nSummary of BASE and COMPARE\n  ===================================================================================\n    PROPERTY                  BASE                                COMP               \n  -----------------------------------------------------------------------------------\n      Name     \"select(pharmaverseadam::adsl, ...\"  \"select(adsl, all_of(key_vars))\" \n     Class          \"tbl_df, tbl, data.frame\"          \"tbl_df, tbl, data.frame\"     \n    Rows(#)                    306                                306                \n   Columns(#)                  11                                  11                \n  -----------------------------------------------------------------------------------\n\n\nThere are columns in BASE and COMPARE with differing attributes !!\nFirst 10 of 11 rows are shown in table below\n  =======================================================================\n   VARIABLE  ATTR_NAME              VALUES.BASE              VALUES.COMP \n  -----------------------------------------------------------------------\n    DTHDT      label              \"Date of Death\"               NULL     \n    EOSDT      label            \"End of Study Date\"             NULL     \n    EOSSTT     label           \"End of Study Status\"            NULL     \n    RANDDT     label          \"Date of Randomization\"           NULL     \n    SAFFL      label         \"Safety Population Flag\"           NULL     \n    TRT01A     label     \"Actual Treatment for Period 01\"       NULL     \n    TRT01P     label    \"Planned Treatment for Period 0...\"     NULL     \n   TRTDURD     label    \"Total Treatment Duration (Days...\"     NULL     \n    TRTEDT     label    \"Date of Last Exposure to Treat...\"     NULL     \n    TRTSDT     label    \"Date of First Exposure to Trea...\"     NULL     \n  -----------------------------------------------------------------------",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>ADSL</span>"
+    ]
+  },
+  {
+    "objectID": "05-adsl.html#notes-to-file",
+    "href": "05-adsl.html#notes-to-file",
+    "title": "6  ADSL",
+    "section": "6.5 Notes to file",
+    "text": "6.5 Notes to file\n\n\n\n\n\n\n\n\nID\nVariable\nNote\n\n\n\n\nNTF-ADSL-01\nAGEGR1\nCategories follow the SAP (&lt;65, 65–80, &gt;80); the reference uses the admiral template default (18–64, &gt;64). Intended difference\n\n\nNTF-ADSL-02\nTRT01A\n12 subjects randomised to high dose received low dose; safety outputs use actual treatment\n\n\nNTF-ADSL-03\nEOSSTT, EOSDT, DCSREAS\nNot populated for the 52 screen failures, who were never enrolled; matches the reference\n\n\nNTF-ADSL-04\nTRTEDT, TRTDURD\nMissing for 2 dosed subjects with no last-dose date (see DM, Chapter 2)\n\n\nNTF-ADSL-05\nWEIGHTBL, BMIBL\nMissing for 1 dosed subject with no flagged baseline weight in VS\n\n\nNTF-ADSL-06\nITTFL, AGEGR1N, WEIGHTBL, HEIGHTBL, BMIBL, DCSREAS\nNot in the reference; added because the SAP and mock shells require them\n\n\nNTF-ADSL-07\nSource\nEX, DS and VS taken from pharmaversesdtm\n\n\nNTF-ADSL-08\nAll\nVariable labels applied at XPT export (Chapter 9)",
     "crumbs": [
       "<span class='chapter-number'>6</span>  <span class='chapter-title'>ADSL</span>"
     ]
@@ -304,7 +344,37 @@
     "href": "06-adae.html",
     "title": "7  ADAE",
     "section": "",
-    "text": "Coming soon.",
+    "text": "7.1 Setup\nADAE adds analysis dates, treatment-emergence and the dermatologic event flag to the SDTM AE domain from Chapter 3, with subject-level variables from ADSL.\nCode\nlibrary(dplyr)\nlibrary(admiral)\n\nadsl &lt;- readRDS(\"data/adam/adsl.rds\")\nae   &lt;- readRDS(\"data/sdtm/ae.rds\")\n\nadsl_vars &lt;- exprs(TRTSDT, TRTEDT, TRT01P, TRT01A, SAFFL, AGE, AGEGR1, SEX, DTHDT, EOSDT)\n\n# preferred terms excluded from the dermatologic definition (SAP)\nderm_excl &lt;- c(\"ACTINIC KERATOSIS\", \"ALOPECIA\", \"COLD SWEAT\",\n               \"HYPERHIDROSIS\", \"SKIN ODOUR ABNORMAL\")",
+    "crumbs": [
+      "<span class='chapter-number'>7</span>  <span class='chapter-title'>ADAE</span>"
+    ]
+  },
+  {
+    "objectID": "06-adae.html#derivation",
+    "href": "06-adae.html#derivation",
+    "title": "7  ADAE",
+    "section": "7.2 Derivation",
+    "text": "7.2 Derivation\nPartial start dates are imputed to the first day of the month, or 1 January if the month is missing, but never earlier than the first dose when the partial date falls in the same month or year. End dates are imputed to the last possible date, capped at death or end of study.\n\n\nCode\nadae &lt;- ae %&gt;%\n  derive_vars_merged(dataset_add = adsl, new_vars = adsl_vars,\n                     by_vars = exprs(STUDYID, USUBJID)) %&gt;%\n  derive_vars_dtm(dtc = AESTDTC, new_vars_prefix = \"AST\",\n                  highest_imputation = \"M\", min_dates = exprs(TRTSDT)) %&gt;%\n  derive_vars_dtm(dtc = AEENDTC, new_vars_prefix = \"AEN\",\n                  highest_imputation = \"M\", date_imputation = \"last\",\n                  time_imputation = \"last\", max_dates = exprs(DTHDT, EOSDT)) %&gt;%\n  derive_vars_dtm_to_dt(source_vars = exprs(ASTDTM, AENDTM)) %&gt;%\n  derive_vars_dy(reference_date = TRTSDT, source_vars = exprs(ASTDT, AENDT)) %&gt;%\n  derive_var_trtemfl(trt_start_date = TRTSDT) %&gt;%\n  mutate(\n    CQ01NAM = if_else(\n      grepl(\"APPLICATION SITE\", AEDECOD) |\n        (AESOC == \"SKIN AND SUBCUTANEOUS TISSUE DISORDERS\" & !AEDECOD %in% derm_excl),\n      \"DERMATOLOGIC EVENTS\", NA_character_),\n    DERMSFL = if_else(\n      grepl(\"APPLICATION SITE\", AEDECOD) | AESOC == \"SKIN AND SUBCUTANEOUS TISSUE DISORDERS\",\n      \"Y\", NA_character_)\n  ) %&gt;%\n  as_tibble()\n\nsaveRDS(adae, \"data/adam/adae.rds\")",
+    "crumbs": [
+      "<span class='chapter-number'>7</span>  <span class='chapter-title'>ADAE</span>"
+    ]
+  },
+  {
+    "objectID": "06-adae.html#checks",
+    "href": "06-adae.html#checks",
+    "title": "7  ADAE",
+    "section": "7.3 Checks",
+    "text": "7.3 Checks\n\n\nCode\ncount(adae, TRTEMFL) %&gt;% knitr::kable(caption = \"Treatment-emergent flag\")\n\n\n\nTreatment-emergent flag\n\n\nTRTEMFL\nn\n\n\n\n\nY\n1135\n\n\nNA\n56\n\n\n\n\n\nCode\ncount(adae, ASTDTF)  %&gt;% knitr::kable(caption = \"Start-date imputation flag\")\n\n\n\nStart-date imputation flag\n\n\nASTDTF\nn\n\n\n\n\nM\n11\n\n\nNA\n1180\n\n\n\n\n\nCode\nadae %&gt;%\n  filter(TRTEMFL == \"Y\") %&gt;%\n  summarise(\n    `Missing start date (flagged TEAE)` = sum(is.na(ASTDT)),\n    `Start &gt; 30 days after last dose`   = sum(ASTDT &gt; TRTEDT + 30, na.rm = TRUE)\n  ) %&gt;%\n  knitr::kable(caption = \"Treatment-emergent AEs affected by definition choices\")\n\n\n\nTreatment-emergent AEs affected by definition choices\n\n\nMissing start date (flagged TEAE)\nStart &gt; 30 days after last dose\n\n\n\n\n15\n4\n\n\n\n\n\nEleven start dates were imputed, all year-only dates kept in Chapter 3. The reference ADAE flags 1122 records as treatment-emergent against 1135 here; the difference comes from the two definition choices above and is examined record by record in Chapter 8.",
+    "crumbs": [
+      "<span class='chapter-number'>7</span>  <span class='chapter-title'>ADAE</span>"
+    ]
+  },
+  {
+    "objectID": "06-adae.html#notes-to-file",
+    "href": "06-adae.html#notes-to-file",
+    "title": "7  ADAE",
+    "section": "7.4 Notes to file",
+    "text": "7.4 Notes to file\n\n\n\n\n\n\n\n\nID\nVariable\nNote\n\n\n\n\nNTF-ADAE-01\nTRTEMFL\nDefined as onset on or after first dose with no upper window (SAP); 4 AEs starting more than 30 days after last dose are treatment-emergent here but not under a 30-day window\n\n\nNTF-ADAE-02\nTRTEMFL\n15 AEs with a completely missing start date are flagged treatment-emergent (conservative rule, added to the SAP); the reference holds partial dates for some of these\n\n\nNTF-ADAE-03\nASTDT\nPartial dates imputed per SAP; imputation never precedes first dose (min_dates = TRTSDT)\n\n\nNTF-ADAE-04\nCQ01NAM, DERMSFL\nDermatologic event per SAP definition, and sensitivity definition without exclusions\n\n\nNTF-ADAE-05\nAll\nVariable labels applied at XPT export (Chapter 9)",
     "crumbs": [
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>ADAE</span>"
     ]
@@ -314,7 +384,47 @@
     "href": "07-adtte.html",
     "title": "8  ADTTE",
     "section": "",
-    "text": "Coming soon.",
+    "text": "8.1 Setup\nADTTE holds one record per dosed subject for the parameter TTDE: time from first dose to the first treatment-emergent dermatologic event. Subjects without an event are censored at their last dose.\nCode\nlibrary(dplyr)\nlibrary(admiral)\n\nadsl &lt;- readRDS(\"data/adam/adsl.rds\")\nadae &lt;- readRDS(\"data/adam/adae.rds\")",
+    "crumbs": [
+      "<span class='chapter-number'>8</span>  <span class='chapter-title'>ADTTE</span>"
+    ]
+  },
+  {
+    "objectID": "07-adtte.html#analysis-window",
+    "href": "07-adtte.html#analysis-window",
+    "title": "8  ADTTE",
+    "section": "8.2 Analysis window",
+    "text": "8.2 Analysis window\nEvents are counted only within the treatment period (first dose to last dose), consistent with censoring at the last dose: every subject is followed over the same kind of window. Subjects with no recorded last dose are censored at their end-of-study date.\n\n\nCode\nadsl_saf &lt;- adsl %&gt;%\n  filter(SAFFL == \"Y\") %&gt;%\n  mutate(LSTTRTDT = coalesce(TRTEDT, EOSDT))\n\nadae_win &lt;- adae %&gt;%\n  inner_join(select(adsl_saf, USUBJID, LSTTRTDT), by = \"USUBJID\") %&gt;%\n  filter(TRTEMFL == \"Y\", !is.na(CQ01NAM), !is.na(ASTDT), ASTDT &lt;= LSTTRTDT)",
+    "crumbs": [
+      "<span class='chapter-number'>8</span>  <span class='chapter-title'>ADTTE</span>"
+    ]
+  },
+  {
+    "objectID": "07-adtte.html#derivation",
+    "href": "07-adtte.html#derivation",
+    "title": "8  ADTTE",
+    "section": "8.3 Derivation",
+    "text": "8.3 Derivation\n\n\nCode\nderm_event &lt;- event_source(\n  dataset_name = \"adae\",\n  date = ASTDT,\n  order = exprs(AESEQ),\n  set_values_to = exprs(EVNTDESC = \"DERMATOLOGIC EVENT\", SRCDOM = \"ADAE\",\n                        SRCVAR = \"ASTDT\", SRCSEQ = AESEQ)\n)\n\nlastdose_censor &lt;- censor_source(\n  dataset_name = \"adsl\",\n  date = LSTTRTDT,\n  set_values_to = exprs(EVNTDESC = \"LAST DOSE (CENSORED)\", SRCDOM = \"ADSL\",\n                        SRCVAR = \"TRTEDT\")\n)\n\nadtte &lt;- derive_param_tte(\n  dataset_adsl      = adsl_saf,\n  start_date        = TRTSDT,\n  event_conditions  = list(derm_event),\n  censor_conditions = list(lastdose_censor),\n  source_datasets   = list(adsl = adsl_saf, adae = adae_win),\n  set_values_to     = exprs(PARAMCD = \"TTDE\",\n                            PARAM   = \"Time to First Dermatologic Event (days)\")\n) %&gt;%\n  derive_vars_duration(new_var = AVAL, start_date = STARTDT, end_date = ADT) %&gt;%\n  derive_vars_merged(dataset_add = adsl_saf, by_vars = exprs(STUDYID, USUBJID),\n                     new_vars = exprs(TRT01A, TRT01P, SAFFL, AGE, AGEGR1, SEX)) %&gt;%\n  as_tibble()\n\nsaveRDS(adtte, \"data/adam/adtte.rds\")",
+    "crumbs": [
+      "<span class='chapter-number'>8</span>  <span class='chapter-title'>ADTTE</span>"
+    ]
+  },
+  {
+    "objectID": "07-adtte.html#checks",
+    "href": "07-adtte.html#checks",
+    "title": "8  ADTTE",
+    "section": "8.4 Checks",
+    "text": "8.4 Checks\n\n\nCode\nstopifnot(nrow(adtte) == sum(adsl$SAFFL == \"Y\"),\n          all(adtte$AVAL &gt; 0), !anyNA(adtte$AVAL))\n\ncount(adtte, TRT01A, CNSR) %&gt;% knitr::kable(caption = \"Events (CNSR = 0) and censored (CNSR = 1)\")\n\n\n\nEvents (CNSR = 0) and censored (CNSR = 1)\n\n\nTRT01A\nCNSR\nn\n\n\n\n\nPlacebo\n0\n28\n\n\nPlacebo\n1\n58\n\n\nXanomeline High Dose\n0\n58\n\n\nXanomeline High Dose\n1\n14\n\n\nXanomeline Low Dose\n0\n62\n\n\nXanomeline Low Dose\n1\n34\n\n\n\n\n\nCode\nsummary(adtte$AVAL)\n\n\n   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. \n    1.0    15.0    34.5    63.1    93.0   198.0 \n\n\nThe stopifnot() line is a built-in check: the chapter will not render if ADTTE has the wrong number of subjects, a non-positive time, or a missing time.",
+    "crumbs": [
+      "<span class='chapter-number'>8</span>  <span class='chapter-title'>ADTTE</span>"
+    ]
+  },
+  {
+    "objectID": "07-adtte.html#notes-to-file",
+    "href": "07-adtte.html#notes-to-file",
+    "title": "8  ADTTE",
+    "section": "8.5 Notes to file",
+    "text": "8.5 Notes to file\n\n\n\n\n\n\n\n\nID\nVariable\nNote\n\n\n\n\nNTF-ADTTE-01\nADT, CNSR\nEvents counted from first to last dose only, consistent with censoring at last dose (rule added to the SAP)\n\n\nNTF-ADTTE-02\nADT\n2 subjects without a last-dose date are censored at end of study\n\n\nNTF-ADTTE-03\nCNSR\nAEs with no start date cannot be placed in time and are not counted as events\n\n\nNTF-ADTTE-04\nSRCSEQ\nWhere two dermatologic AEs start on the same day, the lower AESEQ is recorded\n\n\nNTF-ADTTE-05\nAll\nVariable labels applied at XPT export (Chapter 9)",
     "crumbs": [
       "<span class='chapter-number'>8</span>  <span class='chapter-title'>ADTTE</span>"
     ]
