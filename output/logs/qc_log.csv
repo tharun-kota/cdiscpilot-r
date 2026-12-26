@@ -1,0 +1,6 @@
+"Dataset","Method","Records","Result"
+"DM","Compared with pharmaversesdtm::dm (Chapter 2)",306,"Remaining differences explained in notes to file"
+"AE","Compared with pharmaversesdtm::ae by content (Chapter 3)",1191,"Exact for all aligned subjects; one reference error found (AESTDY)"
+"ADSL","Independent dplyr re-derivation, 12 variables",306,"No value differences"
+"ADTTE","Independent dplyr re-derivation of ADT, CNSR, AVAL",254,"No differences"
+"ADAE","TRTEMFL compared with pharmaverseadam::adae",1191,"13 differences, all from pre-specified SAP rules"

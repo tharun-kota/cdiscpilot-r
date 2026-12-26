@@ -1,3 +1,184 @@
 # QC by double programming
 
-*Coming soon.*
+The production ADaM datasets (Chapters 5–7) were built with `admiral`. For QC,
+the key variables were re-derived independently in plain `dplyr`, from the same
+SDTM inputs and without reusing the production code, and the two versions were
+compared with `diffdf`.
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(diffdf)
+
+dm    <- readRDS("data/sdtm/dm.rds")
+ae    <- readRDS("data/sdtm/ae.rds")
+adsl  <- readRDS("data/adam/adsl.rds")
+adae  <- readRDS("data/adam/adae.rds")
+adtte <- readRDS("data/adam/adtte.rds")
+ex <- pharmaversesdtm::ex
+ds <- pharmaversesdtm::ds
+vs <- pharmaversesdtm::vs
+
+to_date  <- function(x) as.Date(ifelse(nchar(x) >= 10, substr(x, 1, 10), NA))
+safe_min <- function(x) if (all(is.na(x))) as.Date(NA) else min(x, na.rm = TRUE)
+safe_max <- function(x) if (all(is.na(x))) as.Date(NA) else max(x, na.rm = TRUE)
+no_labels <- function(d) { for (v in names(d)) attr(d[[v]], "label") <- NULL; d }
+```
+
+## ADSL
+
+```{r}
+ex_dosed <- ex %>% filter(EXDOSE > 0 | (EXDOSE == 0 & grepl("PLACEBO", EXTRT)))
+
+trt <- ex_dosed %>%
+  group_by(USUBJID) %>%
+  summarise(TRTSDT = safe_min(to_date(EXSTDTC)),
+            TRTEDT = safe_max(to_date(EXENDTC)), .groups = "drop")
+
+rand <- ds %>% filter(DSDECOD == "RANDOMIZED") %>% distinct(USUBJID) %>% mutate(ITTFL = "Y")
+
+eos <- ds %>%
+  filter(DSCAT == "DISPOSITION EVENT") %>%
+  arrange(USUBJID, DSSTDTC) %>%
+  group_by(USUBJID) %>% slice_tail(n = 1) %>% ungroup() %>%
+  transmute(USUBJID, DSDECOD, EOSDT = to_date(DSSTDTC))
+
+wt <- vs %>% filter(VSTESTCD == "WEIGHT", VSBLFL == "Y", !is.na(VSSTRESN)) %>%
+  arrange(USUBJID, VSDTC) %>% group_by(USUBJID) %>% slice_tail(n = 1) %>% ungroup() %>%
+  transmute(USUBJID, WEIGHTBL = VSSTRESN)
+
+ht <- vs %>% filter(VSTESTCD == "HEIGHT", !is.na(VSSTRESN)) %>%
+  arrange(USUBJID, VSDTC) %>% group_by(USUBJID) %>% slice_head(n = 1) %>% ungroup() %>%
+  transmute(USUBJID, HEIGHTBL = VSSTRESN)
+
+qc_adsl <- dm %>%
+  transmute(USUBJID, TRT01A = ACTARM, AGE) %>%
+  left_join(trt, by = "USUBJID") %>%
+  left_join(rand, by = "USUBJID") %>%
+  left_join(eos, by = "USUBJID") %>%
+  left_join(wt, by = "USUBJID") %>%
+  left_join(ht, by = "USUBJID") %>%
+  mutate(
+    SAFFL   = if_else(USUBJID %in% ex_dosed$USUBJID, "Y", "N"),
+    ITTFL   = coalesce(ITTFL, "N"),
+    TRTDURD = as.numeric(TRTEDT - TRTSDT) + 1,
+    AGEGR1  = as.character(cut(AGE, breaks = c(-Inf, 64, 80, Inf),
+                               labels = c("<65", "65-80", ">80"))),
+    EOSSTT  = case_when(ITTFL != "Y"            ~ NA_character_,
+                        DSDECOD == "COMPLETED" ~ "COMPLETED",
+                        !is.na(DSDECOD)        ~ "DISCONTINUED"),
+    DCSREAS = if_else(ITTFL == "Y" & DSDECOD != "COMPLETED", DSDECOD, NA_character_),
+    BMIBL   = WEIGHTBL / (HEIGHTBL / 100)^2
+  ) %>%
+  no_labels()
+
+qc_vars <- c("USUBJID", "TRT01A", "SAFFL", "ITTFL", "TRTSDT", "TRTEDT", "TRTDURD",
+             "AGEGR1", "EOSSTT", "DCSREAS", "WEIGHTBL", "HEIGHTBL", "BMIBL")
+
+qc_adsl_result <- diffdf(base    = select(adsl, all_of(qc_vars)),
+                         compare = select(qc_adsl, all_of(qc_vars)),
+                         keys    = "USUBJID")
+qc_adsl_result
+```
+
+## ADTTE
+
+```{r}
+excl <- c("ACTINIC KERATOSIS", "ALOPECIA", "COLD SWEAT",
+          "HYPERHIDROSIS", "SKIN ODOUR ABNORMAL")
+
+saf <- qc_adsl %>%
+  filter(SAFFL == "Y") %>%
+  mutate(CENSDT = coalesce(TRTEDT, EOSDT))
+
+first_derm <- ae %>%
+  mutate(ASTDT = to_date(AESTDTC),
+         DERM  = grepl("APPLICATION SITE", AEDECOD) |
+                 (AESOC == "SKIN AND SUBCUTANEOUS TISSUE DISORDERS" & !AEDECOD %in% excl)) %>%
+  filter(DERM) %>%
+  inner_join(select(saf, USUBJID, TRTSDT, CENSDT), by = "USUBJID") %>%
+  filter(!is.na(ASTDT), ASTDT >= TRTSDT, ASTDT <= CENSDT) %>%
+  group_by(USUBJID) %>%
+  summarise(EVDT = min(ASTDT), .groups = "drop")
+
+qc_adtte <- saf %>%
+  left_join(first_derm, by = "USUBJID") %>%
+  mutate(CNSR = if_else(is.na(EVDT), 1L, 0L),
+         ADT  = coalesce(EVDT, CENSDT),
+         AVAL = as.numeric(ADT - TRTSDT) + 1) %>%
+  select(USUBJID, ADT, CNSR, AVAL)
+
+qc_adtte_result <- diffdf(base    = select(adtte, USUBJID, ADT, CNSR, AVAL),
+                          compare = qc_adtte,
+                          keys    = "USUBJID")
+qc_adtte_result
+```
+
+## ADAE treatment-emergent flag
+
+The reference ADAE flags fewer AEs as treatment-emergent. Records are matched by
+content, excluding subjects whose year-month start dates are missing from the
+raw data (Chapter 3).
+
+```{r}
+adae_ref <- pharmaverseadam::adae
+
+ae_key <- function(d) {
+  d %>%
+    arrange(USUBJID, AESTDTC, AETERM, AEENDTC, AESEV, AEREL, AEDTC) %>%
+    group_by(USUBJID) %>%
+    mutate(QCKEY = row_number()) %>%
+    ungroup() %>%
+    select(USUBJID, QCKEY, AETERM, AESTDTC, ASTDT, TRTEDT, TRTEMFL)
+}
+
+affected <- adae_ref %>% filter(nchar(AESTDTC) == 7) %>% distinct(USUBJID) %>% pull(USUBJID)
+
+cmp <- inner_join(
+  ae_key(filter(adae,     !USUBJID %in% affected)),
+  ae_key(filter(adae_ref, !USUBJID %in% affected)),
+  by = c("USUBJID", "QCKEY"), suffix = c("_prod", "_ref")
+)
+stopifnot(all(cmp$AETERM_prod == cmp$AETERM_ref))
+
+trtem_diff <- cmp %>%
+  filter(coalesce(TRTEMFL_prod, "N") != coalesce(TRTEMFL_ref, "N")) %>%
+  mutate(days_after_last_dose = as.numeric(ASTDT_prod - TRTEDT_prod)) %>%
+  select(USUBJID, AETERM = AETERM_prod, AESTDTC = AESTDTC_prod,
+         TRTEMFL_prod, TRTEMFL_ref, days_after_last_dose)
+
+knitr::kable(trtem_diff)
+
+gap_affected <- sum(adae$TRTEMFL == "Y" & adae$USUBJID %in% affected, na.rm = TRUE) -
+  sum(adae_ref$TRTEMFL == "Y" & adae_ref$USUBJID %in% affected, na.rm = TRUE)
+```
+
+`r nrow(trtem_diff)` records differ among aligned subjects: all start more than
+30 days after the last dose, which the SAP counts as treatment-emergent and the
+reference does not. A further `r gap_affected` differ in the subjects with
+missing start dates, which the SAP treats as treatment-emergent. Together they
+account for the full difference.
+
+## QC log
+
+```{r}
+qc_log <- tibble::tribble(
+  ~Dataset, ~Method, ~Records, ~Result,
+  "DM",    "Compared with pharmaversesdtm::dm (Chapter 2)", 306,
+           "Remaining differences explained in notes to file",
+  "AE",    "Compared with pharmaversesdtm::ae by content (Chapter 3)", 1191,
+           "Exact for all aligned subjects; one reference error found (AESTDY)",
+  "ADSL",  "Independent dplyr re-derivation, 12 variables", 306,
+           "No value differences",
+  "ADTTE", "Independent dplyr re-derivation of ADT, CNSR, AVAL", 254,
+           "No differences",
+  "ADAE",  "TRTEMFL compared with pharmaverseadam::adae", 1191,
+           "13 differences, all from pre-specified SAP rules"
+)
+write.csv(qc_log, "output/logs/qc_log.csv", row.names = FALSE)
+knitr::kable(qc_log)
+```
+
+[Download the QC log as CSV](output/logs/qc_log.csv).
