@@ -78,6 +78,8 @@ no adjustment is made for multiplicity.
 - **Censoring:** subjects without a dermatologic event are censored at their
   last dose date (TRTEDT).
 - No other imputation is performed.
+- **Completely missing AE start dates:** the AE is considered treatment-emergent
+  (conservative assumption).
 
 ## Planned outputs
 
