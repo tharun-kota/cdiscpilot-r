@@ -76,8 +76,11 @@ no adjustment is made for multiplicity.
   first dose in the same month (or year), the first dose date is used instead.
   Imputed dates are flagged (ASTDTF).
 - **Censoring:** subjects without a dermatologic event are censored at their
-  last dose date (TRTEDT).
-- No other imputation is performed.
+  last dose date (TRTEDT), or at end of study if no last dose is recorded.
+  Only events between first and last dose are counted, so that all subjects
+  are followed over the treatment period.
+- **Completely missing AE start dates:** the AE is considered treatment-emergent
+  (conservative assumption).
 
 ## Planned outputs
 

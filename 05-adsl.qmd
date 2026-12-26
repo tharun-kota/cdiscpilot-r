@@ -1,3 +1,135 @@
 # ADSL
 
-*Coming soon.*
+ADSL holds one record per subject: treatment, analysis populations, key dates,
+disposition and baseline characteristics. It is built with `admiral` from the
+DM domain created in Chapter 2, plus EX, DS and VS from `pharmaversesdtm`
+(not built from raw in this version).
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(admiral)
+library(stringr)
+library(diffdf)
+
+dm <- readRDS("data/sdtm/dm.rds")
+ex <- pharmaversesdtm::ex
+ds <- pharmaversesdtm::ds
+vs <- pharmaversesdtm::vs
+
+ex_ext <- ex %>%
+  derive_vars_dtm(dtc = EXSTDTC, new_vars_prefix = "EXST") %>%
+  derive_vars_dtm(dtc = EXENDTC, new_vars_prefix = "EXEN", time_imputation = "last")
+
+ds_ext <- ds %>% derive_vars_dt(dtc = DSSTDTC, new_vars_prefix = "DSST")
+
+# a dosing record counts if any drug was given; placebo counts as dosed
+dosed <- expr(EXDOSE > 0 | (EXDOSE == 0 & str_detect(EXTRT, "PLACEBO")))
+```
+
+## Derivation
+
+```{r}
+adsl <- dm %>%
+  select(-DOMAIN) %>%
+  mutate(TRT01P = ARM, TRT01A = ACTARM) %>%
+  # first and last dose
+  derive_vars_merged(dataset_add = ex_ext, by_vars = exprs(STUDYID, USUBJID),
+                     filter_add = !!dosed & !is.na(EXSTDTM),
+                     new_vars = exprs(TRTSDTM = EXSTDTM, TRTSTMF = EXSTTMF),
+                     order = exprs(EXSTDTM, EXSEQ), mode = "first") %>%
+  derive_vars_merged(dataset_add = ex_ext, by_vars = exprs(STUDYID, USUBJID),
+                     filter_add = !!dosed & !is.na(EXENDTM),
+                     new_vars = exprs(TRTEDTM = EXENDTM, TRTETMF = EXENTMF),
+                     order = exprs(EXENDTM, EXSEQ), mode = "last") %>%
+  derive_vars_dtm_to_dt(source_vars = exprs(TRTSDTM, TRTEDTM)) %>%
+  derive_var_trtdurd() %>%
+  # populations
+  derive_var_merged_exist_flag(dataset_add = ex, by_vars = exprs(STUDYID, USUBJID),
+                               new_var = SAFFL, condition = !!dosed,
+                               false_value = "N", missing_value = "N") %>%
+  derive_var_merged_exist_flag(dataset_add = ds, by_vars = exprs(STUDYID, USUBJID),
+                               new_var = ITTFL, condition = DSDECOD == "RANDOMIZED",
+                               false_value = "N", missing_value = "N") %>%
+  derive_vars_merged(dataset_add = ds_ext, by_vars = exprs(STUDYID, USUBJID),
+                     filter_add = DSDECOD == "RANDOMIZED",
+                     new_vars = exprs(RANDDT = DSSTDT)) %>%
+  # end of study status and reason (enrolled subjects only)
+  derive_vars_merged(dataset_add = ds_ext, by_vars = exprs(STUDYID, USUBJID),
+                     filter_add = DSCAT == "DISPOSITION EVENT",
+                     new_vars = exprs(DCSDECOD = DSDECOD, EOSDT = DSSTDT),
+                     order = exprs(DSSTDT), mode = "last") %>%
+  mutate(
+    EOSSTT  = case_when(DCSDECOD == "COMPLETED" ~ "COMPLETED",
+                        !is.na(DCSDECOD)       ~ "DISCONTINUED"),
+    DCSREAS = if_else(DCSDECOD == "COMPLETED", NA_character_, DCSDECOD),
+    across(c(EOSSTT, DCSREAS), ~ if_else(ITTFL == "Y", .x, NA_character_)),
+    EOSDT   = if_else(ITTFL == "Y", EOSDT, as.Date(NA))
+  ) %>%
+  select(-DCSDECOD) %>%
+  derive_vars_dt(dtc = DTHDTC, new_vars_prefix = "DTH") %>%
+  # age groups pre-specified in the SAP
+  mutate(
+    AGEGR1  = case_when(AGE < 65 ~ "<65", AGE <= 80 ~ "65-80", AGE > 80 ~ ">80"),
+    AGEGR1N = case_when(AGE < 65 ~ 1,     AGE <= 80 ~ 2,       AGE > 80 ~ 3)
+  ) %>%
+  # baseline weight and height, then BMI
+  derive_vars_merged(dataset_add = vs, by_vars = exprs(STUDYID, USUBJID),
+                     filter_add = VSTESTCD == "WEIGHT" & VSBLFL == "Y" & !is.na(VSSTRESN),
+                     new_vars = exprs(WEIGHTBL = VSSTRESN),
+                     order = exprs(VSDTC), mode = "last") %>%
+  derive_vars_merged(dataset_add = vs, by_vars = exprs(STUDYID, USUBJID),
+                     filter_add = VSTESTCD == "HEIGHT" & !is.na(VSSTRESN),
+                     new_vars = exprs(HEIGHTBL = VSSTRESN),
+                     order = exprs(VSDTC), mode = "first") %>%
+  mutate(BMIBL = compute_bmi(height = HEIGHTBL, weight = WEIGHTBL)) %>%
+  as_tibble()
+
+dir.create("data/adam", recursive = TRUE, showWarnings = FALSE)
+saveRDS(adsl, "data/adam/adsl.rds")
+```
+
+## Checks
+
+```{r}
+count(adsl, TRT01A, SAFFL) %>% knitr::kable()
+count(adsl, AGEGR1) %>% knitr::kable()
+count(adsl, EOSSTT) %>% knitr::kable()
+adsl %>%
+  filter(SAFFL == "Y") %>%
+  summarise(across(c(WEIGHTBL, HEIGHTBL, BMIBL, TRTDURD), ~ sum(is.na(.x)))) %>%
+  knitr::kable(caption = "Missing values among dosed subjects")
+```
+
+Twelve subjects randomised to high dose received low dose, so the safety
+population by actual treatment is Placebo 86, Low Dose 96, High Dose 72. As the
+SAP specifies, safety outputs use the actual treatment (TRT01A).
+
+## Comparison with the reference ADSL
+
+The full independent QC is in Chapter 8. Key treatment and population variables
+are compared here with `pharmaverseadam::adsl`.
+
+```{r}
+key_vars <- c("USUBJID", "TRT01P", "TRT01A", "SAFFL", "TRTSDT", "TRTEDT",
+              "TRTDURD", "RANDDT", "EOSSTT", "EOSDT", "DTHDT")
+
+diffdf(base    = select(pharmaverseadam::adsl, all_of(key_vars)),
+       compare = select(adsl, all_of(key_vars)),
+       keys    = "USUBJID")
+```
+
+## Notes to file
+
+| ID | Variable | Note |
+|---|---|---|
+| NTF-ADSL-01 | AGEGR1 | Categories follow the SAP (<65, 65–80, >80); the reference uses the `admiral` template default (18–64, >64). Intended difference |
+| NTF-ADSL-02 | TRT01A | 12 subjects randomised to high dose received low dose; safety outputs use actual treatment |
+| NTF-ADSL-03 | EOSSTT, EOSDT, DCSREAS | Not populated for the 52 screen failures, who were never enrolled; matches the reference |
+| NTF-ADSL-04 | TRTEDT, TRTDURD | Missing for 2 dosed subjects with no last-dose date (see DM, Chapter 2) |
+| NTF-ADSL-05 | WEIGHTBL, BMIBL | Missing for 1 dosed subject with no flagged baseline weight in VS |
+| NTF-ADSL-06 | ITTFL, AGEGR1N, WEIGHTBL, HEIGHTBL, BMIBL, DCSREAS | Not in the reference; added because the SAP and mock shells require them |
+| NTF-ADSL-07 | Source | EX, DS and VS taken from `pharmaversesdtm` |
+| NTF-ADSL-08 | All | Variable labels applied at XPT export (Chapter 9) |

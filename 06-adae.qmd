@@ -1,3 +1,85 @@
 # ADAE
 
-*Coming soon.*
+ADAE adds analysis dates, treatment-emergence and the dermatologic event flag
+to the SDTM AE domain from Chapter 3, with subject-level variables from ADSL.
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(admiral)
+
+adsl <- readRDS("data/adam/adsl.rds")
+ae   <- readRDS("data/sdtm/ae.rds")
+
+adsl_vars <- exprs(TRTSDT, TRTEDT, TRT01P, TRT01A, SAFFL, AGE, AGEGR1, SEX, DTHDT, EOSDT)
+
+# preferred terms excluded from the dermatologic definition (SAP)
+derm_excl <- c("ACTINIC KERATOSIS", "ALOPECIA", "COLD SWEAT",
+               "HYPERHIDROSIS", "SKIN ODOUR ABNORMAL")
+```
+
+## Derivation
+
+Partial start dates are imputed to the first day of the month, or 1 January if
+the month is missing, but never earlier than the first dose when the partial
+date falls in the same month or year. End dates are imputed to the last
+possible date, capped at death or end of study.
+
+```{r}
+adae <- ae %>%
+  derive_vars_merged(dataset_add = adsl, new_vars = adsl_vars,
+                     by_vars = exprs(STUDYID, USUBJID)) %>%
+  derive_vars_dtm(dtc = AESTDTC, new_vars_prefix = "AST",
+                  highest_imputation = "M", min_dates = exprs(TRTSDT)) %>%
+  derive_vars_dtm(dtc = AEENDTC, new_vars_prefix = "AEN",
+                  highest_imputation = "M", date_imputation = "last",
+                  time_imputation = "last", max_dates = exprs(DTHDT, EOSDT)) %>%
+  derive_vars_dtm_to_dt(source_vars = exprs(ASTDTM, AENDTM)) %>%
+  derive_vars_dy(reference_date = TRTSDT, source_vars = exprs(ASTDT, AENDT)) %>%
+  derive_var_trtemfl(trt_start_date = TRTSDT) %>%
+  mutate(
+    CQ01NAM = if_else(
+      grepl("APPLICATION SITE", AEDECOD) |
+        (AESOC == "SKIN AND SUBCUTANEOUS TISSUE DISORDERS" & !AEDECOD %in% derm_excl),
+      "DERMATOLOGIC EVENTS", NA_character_),
+    DERMSFL = if_else(
+      grepl("APPLICATION SITE", AEDECOD) | AESOC == "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+      "Y", NA_character_)
+  ) %>%
+  as_tibble()
+
+saveRDS(adae, "data/adam/adae.rds")
+```
+
+## Checks
+
+```{r}
+count(adae, TRTEMFL) %>% knitr::kable(caption = "Treatment-emergent flag")
+count(adae, ASTDTF)  %>% knitr::kable(caption = "Start-date imputation flag")
+
+adae %>%
+  filter(TRTEMFL == "Y") %>%
+  summarise(
+    `Missing start date (flagged TEAE)` = sum(is.na(ASTDT)),
+    `Start > 30 days after last dose`   = sum(ASTDT > TRTEDT + 30, na.rm = TRUE)
+  ) %>%
+  knitr::kable(caption = "Treatment-emergent AEs affected by definition choices")
+```
+
+Eleven start dates were imputed, all year-only dates kept in Chapter 3. The
+reference ADAE flags `r sum(pharmaverseadam::adae$TRTEMFL == "Y", na.rm = TRUE)`
+records as treatment-emergent against `r sum(adae$TRTEMFL == "Y", na.rm = TRUE)`
+here; the difference comes from the two definition choices above and is
+examined record by record in Chapter 8.
+
+## Notes to file
+
+| ID | Variable | Note |
+|---|---|---|
+| NTF-ADAE-01 | TRTEMFL | Defined as onset on or after first dose with no upper window (SAP); 4 AEs starting more than 30 days after last dose are treatment-emergent here but not under a 30-day window |
+| NTF-ADAE-02 | TRTEMFL | 15 AEs with a completely missing start date are flagged treatment-emergent (conservative rule, added to the SAP); the reference holds partial dates for some of these |
+| NTF-ADAE-03 | ASTDT | Partial dates imputed per SAP; imputation never precedes first dose (`min_dates = TRTSDT`) |
+| NTF-ADAE-04 | CQ01NAM, DERMSFL | Dermatologic event per SAP definition, and sensitivity definition without exclusions |
+| NTF-ADAE-05 | All | Variable labels applied at XPT export (Chapter 9) |
