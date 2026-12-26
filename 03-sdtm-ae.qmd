@@ -1,3 +1,170 @@
 # SDTM AE from raw data
 
-*Coming soon.*
+This chapter maps the raw adverse event data from `pharmaverseraw` to the SDTM AE
+domain, using the DM domain built in Chapter 2 for study days, and validates the
+result against `pharmaversesdtm::ae`.
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(sdtm.oak)
+library(diffdf)
+
+ae_raw   <- pharmaverseraw::ae_raw
+dm       <- readRDS("data/sdtm/dm.rds")
+study_ct <- read.csv("specs/sdtm_ct.csv")
+
+ae_raw <- ae_raw %>% generate_oak_id_vars(pat_var = "PATNUM", raw_src = "ae_raw")
+```
+
+The raw data holds `r nrow(ae_raw)` AE records. MedDRA coding was done before
+export, so the coded terms are carried across.
+
+## Mapping
+
+```{r}
+#| warning: false
+ae <- assign_no_ct(raw_dat = ae_raw, raw_var = "IT.AETERM", tgt_var = "AETERM",
+                   id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "AEOUTCOME",  tgt_var = "AEOUT",
+            ct_spec = study_ct, ct_clst = "C66768", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "IT.AESEV",   tgt_var = "AESEV",
+            ct_spec = study_ct, ct_clst = "C66769", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "IT.AESER",   tgt_var = "AESER",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_no_ct(raw_dat = ae_raw, raw_var = "IT.AEACN", tgt_var = "AEACN",
+               id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "IT.AEREL",   tgt_var = "AEREL",
+            ct_spec = study_ct, ct_clst = "AEREL", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "AESCAN",     tgt_var = "AESCAN",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "AESCNO",     tgt_var = "AESCONG",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "AEDIS",      tgt_var = "AESDISAB",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "IT.AESDTH",  tgt_var = "AESDTH",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "IT.AESHOSP", tgt_var = "AESHOSP",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "IT.AESLIFE", tgt_var = "AESLIFE",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_ct(raw_dat = ae_raw, raw_var = "AESOD",      tgt_var = "AESOD",
+            ct_spec = study_ct, ct_clst = "C66742", id_vars = oak_id_vars()) %>%
+  assign_datetime(raw_dat = ae_raw, raw_var = "AEDTCOL", tgt_var = "AEDTC",
+                  raw_fmt = c("m/d/y"), id_vars = oak_id_vars())
+```
+
+## Dates
+
+Start and end dates are converted with a small function so that year-only
+partial dates (for example "2003") are kept as partial ISO 8601 dates.
+
+```{r}
+iso_date <- function(x) {
+  case_when(
+    grepl("^\\d{2}/\\d{2}/\\d{4}$", x) ~ paste0(substr(x, 7, 10), "-", substr(x, 1, 2), "-", substr(x, 4, 5)),
+    grepl("^\\d{4}$", x)               ~ x,
+    TRUE                               ~ NA_character_
+  )
+}
+```
+
+## Final AE
+
+AESEQ numbers each subject's events in start-date order. Study days are derived
+from the first-dose date (RFXSTDTC) in DM. `derive_study_day()` converts dates
+to the `Date` type, which cannot hold partial dates, so the original date text
+is kept aside and restored afterwards.
+
+```{r}
+meddra <- c("AELLT", "AELLTCD", "AEDECOD", "AEPTCD", "AEHLT", "AEHLTCD",
+            "AEHLGT", "AEHLGTCD", "AEBODSYS", "AEBDSYCD", "AESOC", "AESOCCD")
+
+ae_final <- ae %>%
+  left_join(select(ae_raw, oak_id, STUDY, PATNUM, IT.AESTDAT, IT.AEENDAT, all_of(meddra)),
+            by = "oak_id") %>%
+  mutate(
+    STUDYID = STUDY,
+    DOMAIN  = "AE",
+    USUBJID = paste0("01-", PATNUM),
+    AETERM  = toupper(AETERM),
+    AESTDTC = iso_date(IT.AESTDAT),
+    AEENDTC = iso_date(IT.AEENDAT),
+    across(c(AESCAN, AESOD), ~ recode(.x, "No" = "N", "Yes" = "Y"))
+  ) %>%
+  mutate(AEDTC = as.character(AEDTC),
+         AESTDTC_keep = AESTDTC,
+         AEENDTC_keep = AEENDTC) %>%
+  arrange(USUBJID, AESTDTC, AETERM) %>%
+  group_by(USUBJID) %>%
+  mutate(AESEQ = as.numeric(row_number())) %>%
+  ungroup() %>%
+  derive_study_day(sdtm_in = ., dm_domain = dm, tgdt = "AESTDTC",
+                   refdt = "RFXSTDTC", study_day_var = "AESTDY") %>%
+  derive_study_day(sdtm_in = ., dm_domain = dm, tgdt = "AEENDTC",
+                   refdt = "RFXSTDTC", study_day_var = "AEENDY") %>%
+  mutate(AESTDTC = AESTDTC_keep,
+         AEENDTC = AEENDTC_keep,
+         across(c(AESTDY, AEENDY), as.numeric)) %>%
+  select(STUDYID, DOMAIN, USUBJID, AESEQ, AETERM, all_of(meddra),
+         AESEV, AESER, AEACN, AEREL, AEOUT, AESCAN, AESCONG, AESDISAB,
+         AESDTH, AESHOSP, AESLIFE, AESOD, AEDTC, AESTDTC, AEENDTC,
+         AESTDY, AEENDY)
+
+saveRDS(ae_final, "data/sdtm/ae.rds")
+
+count(ae_final, AESEV)
+```
+
+## QC against the reference AE
+
+The reference AESEQ follows the original data-entry order, which cannot be
+rebuilt from the raw data. Records are therefore matched by content: both
+datasets are sorted the same way and given a temporary QC key.
+
+```{r}
+ae_ref <- pharmaversesdtm::ae
+
+qc_key <- function(d) {
+  d %>%
+    arrange(USUBJID, AESTDTC, AETERM, AEENDTC, AESEV, AEREL, AEDTC) %>%
+    group_by(USUBJID) %>%
+    mutate(QCKEY = row_number()) %>%
+    ungroup() %>%
+    select(-AESEQ)
+}
+
+affected <- ae_ref %>%
+  filter(nchar(AESTDTC) == 7) %>%
+  distinct(USUBJID) %>%
+  pull(USUBJID)
+```
+
+`r length(affected)` subjects have a year-month start date in the reference
+that is missing from the raw data. Their records cannot be aligned, so the full
+comparison is run on all other subjects:
+
+```{r}
+qc_clean <- diffdf(
+  base    = qc_key(filter(ae_ref,   !USUBJID %in% affected)),
+  compare = qc_key(filter(ae_final, !USUBJID %in% affected)),
+  keys    = c("USUBJID", "QCKEY")
+)
+qc_clean
+```
+
+## Notes to file
+
+| ID | Variable | Finding | Resolution |
+|---|---|---|---|
+| NTF-AE-01 | AESCAN, AESOD | Raw "No"/"Yes" were not converted by the CT lookup | Recoded to N/Y |
+| NTF-AE-02 | AESEQ | Reference order follows original data entry; neither alphabetical, chronological nor raw order reproduces it | AESEQ assigned chronologically (start date, then term); QC matches records by content |
+| NTF-AE-03 | AESTDTC, AEENDTC | Year-only partial dates were dropped by `assign_datetime()`, and `derive_study_day()` converts dates to `Date`, which drops partial dates | Converted with `iso_date()`; original text protected and restored after study-day derivation |
+| NTF-AE-04 | AEENDY | The pharmaverse example derives AEENDY from RFXENDTC | Derived from RFXSTDTC, as SDTMIG requires; matches the reference |
+| NTF-AE-05 | AESTDTC | Year-month partial dates (yyyy-mm) present in the reference are empty in the raw data for the affected subjects | Not reproducible; those subjects excluded from the content comparison, which is otherwise exact |
+| NTF-AE-06 | AELLTCD, AESOCCD | Reference leaves these codes empty | Mapped from raw coding; difference accepted |
+| NTF-AE-07 | AESTDY | 01-716-1063: reference 366, derived 1, although AESTDTC and RFXSTDTC both match the reference | Reference value inconsistent with its own dates; derived value retained |
+| NTF-AE-08 | AESPID | Present in the reference only; not in the raw data | Not mapped |
+| NTF-AE-09 | All | Variable labels absent | Applied at XPT export (chapter 9) |
