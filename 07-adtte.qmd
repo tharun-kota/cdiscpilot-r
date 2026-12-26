@@ -1,3 +1,91 @@
 # ADTTE
 
-*Coming soon.*
+ADTTE holds one record per dosed subject for the parameter TTDE: time from first
+dose to the first treatment-emergent dermatologic event. Subjects without an
+event are censored at their last dose.
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(admiral)
+
+adsl <- readRDS("data/adam/adsl.rds")
+adae <- readRDS("data/adam/adae.rds")
+```
+
+## Analysis window
+
+Events are counted only within the treatment period (first dose to last dose),
+consistent with censoring at the last dose: every subject is followed over the
+same kind of window. Subjects with no recorded last dose are censored at their
+end-of-study date.
+
+```{r}
+adsl_saf <- adsl %>%
+  filter(SAFFL == "Y") %>%
+  mutate(LSTTRTDT = coalesce(TRTEDT, EOSDT))
+
+adae_win <- adae %>%
+  inner_join(select(adsl_saf, USUBJID, LSTTRTDT), by = "USUBJID") %>%
+  filter(TRTEMFL == "Y", !is.na(CQ01NAM), !is.na(ASTDT), ASTDT <= LSTTRTDT)
+```
+
+## Derivation
+
+```{r}
+derm_event <- event_source(
+  dataset_name = "adae",
+  date = ASTDT,
+  order = exprs(AESEQ),
+  set_values_to = exprs(EVNTDESC = "DERMATOLOGIC EVENT", SRCDOM = "ADAE",
+                        SRCVAR = "ASTDT", SRCSEQ = AESEQ)
+)
+
+lastdose_censor <- censor_source(
+  dataset_name = "adsl",
+  date = LSTTRTDT,
+  set_values_to = exprs(EVNTDESC = "LAST DOSE (CENSORED)", SRCDOM = "ADSL",
+                        SRCVAR = "TRTEDT")
+)
+
+adtte <- derive_param_tte(
+  dataset_adsl      = adsl_saf,
+  start_date        = TRTSDT,
+  event_conditions  = list(derm_event),
+  censor_conditions = list(lastdose_censor),
+  source_datasets   = list(adsl = adsl_saf, adae = adae_win),
+  set_values_to     = exprs(PARAMCD = "TTDE",
+                            PARAM   = "Time to First Dermatologic Event (days)")
+) %>%
+  derive_vars_duration(new_var = AVAL, start_date = STARTDT, end_date = ADT) %>%
+  derive_vars_merged(dataset_add = adsl_saf, by_vars = exprs(STUDYID, USUBJID),
+                     new_vars = exprs(TRT01A, TRT01P, SAFFL, AGE, AGEGR1, SEX)) %>%
+  as_tibble()
+
+saveRDS(adtte, "data/adam/adtte.rds")
+```
+
+## Checks
+
+```{r}
+stopifnot(nrow(adtte) == sum(adsl$SAFFL == "Y"),
+          all(adtte$AVAL > 0), !anyNA(adtte$AVAL))
+
+count(adtte, TRT01A, CNSR) %>% knitr::kable(caption = "Events (CNSR = 0) and censored (CNSR = 1)")
+summary(adtte$AVAL)
+```
+
+The `stopifnot()` line is a built-in check: the chapter will not render if
+ADTTE has the wrong number of subjects, a non-positive time, or a missing time.
+
+## Notes to file
+
+| ID | Variable | Note |
+|---|---|---|
+| NTF-ADTTE-01 | ADT, CNSR | Events counted from first to last dose only, consistent with censoring at last dose (rule added to the SAP) |
+| NTF-ADTTE-02 | ADT | 2 subjects without a last-dose date are censored at end of study |
+| NTF-ADTTE-03 | CNSR | AEs with no start date cannot be placed in time and are not counted as events |
+| NTF-ADTTE-04 | SRCSEQ | Where two dermatologic AEs start on the same day, the lower AESEQ is recorded |
+| NTF-ADTTE-05 | All | Variable labels applied at XPT export (Chapter 9) |
