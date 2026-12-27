@@ -1,3 +1,112 @@
 # Reproducing this book
 
-*Coming soon.*
+Everything in this book, from raw data to the final tables, is produced by
+the code in its chapters. This appendix explains how to rebuild it from
+scratch and records the software versions used.
+
+## What you need
+
+- **R** (version shown below) and **RStudio**
+- **Quarto** (installed with recent versions of RStudio)
+- **Git**, to clone the repository
+
+No SAS licence and no external data are needed. All data come from the
+pharmaverse R packages, which `renv` installs.
+
+## Steps
+
+1. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/tharun-kota/cdiscpilot-r.git
+   ```
+
+2. **Open the project** in RStudio by double-clicking the `.Rproj` file.
+   This starts `renv` automatically.
+
+3. **Install the exact package versions** recorded in `renv.lock`:
+
+   ```r
+   renv::restore()
+   ```
+
+4. **Render the book** in the RStudio Terminal:
+
+   ```bash
+   quarto render
+   ```
+
+   The rendered site is written to `_book/`. Open `_book/index.html` in a
+   browser.
+
+## Order of execution
+
+Chapters must run in order, because each one reads the datasets saved by the
+chapters before it. `quarto render` does this automatically.
+
+| Chapter | Reads | Writes |
+|---|---|---|
+| 2 SDTM DM | `pharmaverseraw`, `specs/sdtm_ct.csv` | `data/sdtm/dm.rds` |
+| 3 SDTM AE | `pharmaverseraw`, `dm.rds` | `data/sdtm/ae.rds` |
+| 4 Data review | `dm.rds`, `ae.rds` | `output/logs/query_log.csv` |
+| 5 ADSL | SDTM datasets | `data/adam/adsl.rds` |
+| 6 ADAE | `ae.rds`, `adsl.rds` | `data/adam/adae.rds` |
+| 7 ADTTE | `adsl.rds`, `adae.rds` | `data/adam/adtte.rds` |
+| 8 QC | SDTM and ADaM datasets | `output/logs/qc_log.csv` |
+| 9 XPT export | All datasets | `output/xpt/*.xpt`, `specs/xpt_spec.csv` |
+| 10 Tables | `adsl.rds`, `adae.rds` | `output/tlf/*.rtf` |
+| 11 Safety story | `adsl.rds`, `adae.rds`, `adtte.rds` | `output/tlf/f04_km_derm.png`, `tcox_derm.rtf` |
+| 12 Conclusions | Datasets and logs | none |
+
+## Freezing
+
+The book uses `freeze: auto`. A chapter is only re-run when its own code
+changes; otherwise Quarto reuses the stored results in `_freeze/`. To force a
+full re-run, for example after updating packages, delete `_freeze/` and
+render again.
+
+## Outputs
+
+| Folder | Contents |
+|---|---|
+| `output/tlf/` | Tables 2, 7, 14 and T-COX (RTF); Figure 4 (PNG) |
+| `output/xpt/` | DM, AE, ADSL, ADAE and ADTTE as XPT version 5 |
+| `output/logs/` | Query log and QC log (CSV) |
+| `specs/` | Controlled terminology and XPT spec (CSV) |
+
+## Software versions
+
+```{r}
+#| echo: false
+library(purrr)
+library(gt)
+
+pkgs <- c("sdtm.oak", "admiral", "pharmaverseraw", "pharmaversesdtm",
+          "pharmaverseadam", "sdtmchecks", "diffdf", "dplyr", "gtsummary",
+          "gt", "survival", "ggsurvfit", "xportr", "haven", "renv")
+
+quarto_v <- tryCatch(system2("quarto", "--version", stdout = TRUE)[1],
+                     error = function(e) "not found")
+
+tibble::tibble(
+  Software = c("R", "Quarto", pkgs),
+  Version  = c(paste(R.version$major, R.version$minor, sep = "."),
+               quarto_v,
+               map_chr(pkgs, ~ tryCatch(as.character(packageVersion(.x)),
+                                        error = function(e) "not installed")))
+) %>%
+  gt() %>%
+  tab_header(title = "Versions used to render this book")
+```
+
+The full list of packages and versions is in `renv.lock`.
+
+<details>
+<summary>Full session information</summary>
+
+```{r}
+#| echo: false
+sessionInfo()
+```
+
+</details>
