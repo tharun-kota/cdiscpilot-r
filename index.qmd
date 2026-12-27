@@ -1,3 +1,75 @@
-# Introduction
+# Introduction {.unnumbered}
 
-*Coming soon.*
+This book takes a clinical trial from **raw case report form data to
+FDA-style safety tables and figures**, the core work of a biostatistics team
+at a contract research organisation. Every step is written in R and rendered
+with Quarto, so the code, the outputs and the reasoning behind each decision
+sit side by side.
+
+## The study
+
+The data come from **CDISCPILOT01**, a public pilot study released by CDISC
+and distributed through the [pharmaverse](https://pharmaverse.org) R
+packages. It was a 26-week, double-blind, phase 2 trial of a **Xanomeline
+skin patch** in mild to moderate Alzheimer's disease. In total, 254 subjects
+were randomised to placebo, low dose (54 mg) or high dose (81 mg).
+
+## The question
+
+Transdermal patches often cause skin reactions. This project asks:
+
+> **Do dermatologic adverse events occur more often, and sooner, on
+> Xanomeline than on placebo, and does the risk depend on dose?**
+
+## How the work is organised
+
+```{mermaid}
+flowchart LR
+  A[Raw CRF data] --> B[SDTM<br>DM, AE]
+  B --> C[Data review<br>query log]
+  B --> D[ADaM<br>ADSL, ADAE, ADTTE]
+  D --> E[Double-programming QC]
+  D --> F[XPT export]
+  D --> G[FDA tables<br>and figures]
+  G --> H[Safety story]
+```
+
+| Part | Chapters |
+|---|---|
+| **Plan:** statistical analysis plan and mock shells | 1, Appendix B |
+| **SDTM:** build DM and AE from raw data, then review them | 2–4 |
+| **ADaM:** subject-level, adverse event and time-to-event datasets | 5–7 |
+| **Quality control and submission files** | 8–9 |
+| **Results:** tables, survival analysis and conclusions | 10–12 |
+
+The tables and figures follow the mock shells in the FDA's *Standard Safety
+Tables and Figures: Integrated Guide*. Each chapter compares its output with
+the pharmaverse reference datasets, and every difference is explained in a
+note to file.
+
+## Main findings
+
+- **Skin disorders were the largest safety signal.** Two-thirds or more of
+  subjects on Xanomeline had a dermatologic event, compared with about a
+  third on placebo.
+- **Events came early.** Half of each Xanomeline arm had their first event
+  within about a month (median 32 days on low dose, 31 on high dose).
+- **The rate was four to five times that on placebo** (hazard ratios 4.3 and
+  5.3). The result holds after adjusting for age and sex and with a broader
+  event definition.
+- **Dose made little difference.** The two Xanomeline arms were nearly
+  identical.
+- **The data review raised queries a sponsor would act on**, including AEs
+  starting before informed consent, and one error in the reference data.
+
+## Tools
+
+R and Quarto, with `sdtm.oak` (SDTM), `admiral` (ADaM), `sdtmchecks` and
+`diffdf` (data checks and QC), `gtsummary` and `gt` (tables), `survival` and
+`ggsurvfit` (survival analysis), `xportr` (XPT files) and `renv` (package
+versions). Appendix A explains how to reproduce the book.
+
+## About the author
+
+Prepared by **Tharun Kota** as a portfolio project.
+Code: [github.com/tharun-kota/cdiscpilot-r](https://github.com/tharun-kota/cdiscpilot-r).

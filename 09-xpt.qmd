@@ -1,3 +1,179 @@
 # XPT export
 
-*Coming soon.*
+FDA submissions require datasets as SAS transport files (XPT, version 5).
+The format sets strict limits: variable names up to 8 characters, labels up
+to 40 and character values up to 200 bytes. Each dataset gets a label,
+length, order and display format from a spec, then is written with
+`xportr` and read back to check that nothing changed.
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(purrr)
+library(xportr)
+library(haven)
+library(diffdf)
+library(gt)
+
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
+datasets <- list(
+  DM    = readRDS("data/sdtm/dm.rds"),
+  AE    = readRDS("data/sdtm/ae.rds"),
+  ADSL  = readRDS("data/adam/adsl.rds"),
+  ADAE  = readRDS("data/adam/adae.rds"),
+  ADTTE = readRDS("data/adam/adtte.rds")
+) %>%
+  map(~ mutate(.x, across(where(is.factor), as.character)))
+
+dir.create("output/xpt", recursive = TRUE, showWarnings = FALSE)
+```
+
+## Building the spec
+
+Labels come from the pharmaverse reference datasets, so they use standard
+CDISC wording. Study-specific variables that are not in the reference get
+labels defined here.
+
+```{r}
+ref_labels <- function(df) {
+  tibble(variable = names(df),
+         label = map_chr(df, ~ attr(.x, "label") %||% NA_character_))
+}
+
+lab_lookup <- list(pharmaversesdtm::dm, pharmaversesdtm::ae,
+                   pharmaverseadam::adsl, pharmaverseadam::adae,
+                   pharmaverseadam::adtte_onco) %>%
+  map_dfr(ref_labels) %>%
+  filter(!is.na(label), label != "") %>%
+  distinct(variable, .keep_all = TRUE)
+
+own_labels <- c(
+  CQ01NAM  = "Customized Query 01 Name",
+  DERMSFL  = "Dermatologic Event Sensitivity Flag",
+  AGEGR1N  = "Pooled Age Group 1 (N)",
+  WEIGHTBL = "Baseline Weight (kg)",
+  HEIGHTBL = "Baseline Height (cm)",
+  BMIBL    = "Baseline BMI (kg/m2)",
+  TRTDURD  = "Total Treatment Duration (Days)",
+  ASTDTF   = "Analysis Start Date Imputation Flag",
+  AENDTF   = "Analysis End Date Imputation Flag",
+  ACTARMUD = "Description of Unplanned Actual Arm",
+  ARMNRS   = "Reason Arm and/or Actual Arm is Null"
+)
+
+make_spec <- function(df, name) {
+  tibble(
+    dataset  = name,
+    variable = names(df),
+    order    = seq_along(df),
+    type     = ifelse(map_lgl(df, is.character), "character", "numeric"),
+    length   = map_dbl(df, ~ if (is.character(.x))
+                               max(1, nchar(.x, type = "chars"), na.rm = TRUE) else 8),
+    format   = case_when(map_lgl(df, ~ inherits(.x, "POSIXct")) ~ "DATETIME20.",
+                         map_lgl(df, ~ inherits(.x, "Date"))    ~ "DATE9.",
+                         TRUE ~ NA_character_)
+  ) %>%
+    left_join(lab_lookup, by = "variable") %>%
+    mutate(label_source = case_when(!is.na(label) ~ "Reference",
+                                    variable %in% names(own_labels) ~ "Study-specific",
+                                    TRUE ~ "Missing"),
+           label = coalesce(label, unname(own_labels[variable]), variable),
+           label = substr(label, 1, 40))
+}
+
+spec <- imap_dfr(datasets, make_spec)
+write.csv(spec, "specs/xpt_spec.csv", row.names = FALSE)
+```
+
+### Version 5 compliance checks
+
+```{r}
+spec %>%
+  group_by(dataset) %>%
+  summarise(
+    Variables               = n(),
+    `Names > 8 chars`       = sum(nchar(variable) > 8),
+    `Char length > 200`     = sum(length > 200),
+    `Study-specific labels` = sum(label_source == "Study-specific"),
+    `Missing labels`        = sum(label_source == "Missing"),
+    .groups = "drop"
+  ) %>%
+  gt() %>%
+  tab_header(title = "XPT version 5 checks by dataset")
+```
+
+Variables with no reference or study-specific label (these use the variable
+name as their label):
+
+```{r}
+spec %>% filter(label_source == "Missing") %>% select(dataset, variable)
+```
+
+[Download the XPT spec (CSV)](specs/xpt_spec.csv)
+
+## Writing the XPT files
+
+```{r}
+#| warning: false
+#| message: false
+write_one <- function(name) {
+  s  <- filter(spec, dataset == name)
+  df <- datasets[[name]] %>%
+    xportr_length(s, domain = name) %>%
+    xportr_label(s, domain = name) %>%
+    xportr_order(s, domain = name)
+  if (any(!is.na(s$format))) {
+    df <- xportr_format(df, filter(s, !is.na(format)), domain = name)
+  }
+  xportr_write(df, file.path("output/xpt", paste0(tolower(name), ".xpt")))
+}
+
+walk(names(datasets), write_one)
+list.files("output/xpt")
+```
+
+## Round-trip check
+
+Each file is read back with `haven` and compared with the R dataset it came
+from. Only values and classes are compared: XPT stores missing character
+values as blanks, and labels, formats and haven's display metadata are
+removed from both sides first.
+
+```{r}
+# keep values and class only; drop labels, formats and haven's metadata
+strip_attr <- function(x) {
+  keep <- attributes(x)[intersect(names(attributes(x)), c("class", "tzone"))]
+  attributes(x) <- if (length(keep)) keep else NULL
+  x
+}
+
+clean <- function(df) {
+  df %>%
+    mutate(across(where(is.factor), as.character),
+           across(where(is.integer), as.numeric),
+           across(where(is.character), ~ coalesce(trimws(.x), "")),
+           across(everything(), strip_attr)) %>%
+    as.data.frame()
+}
+
+roundtrip <- map_dfr(names(datasets), function(name) {
+  path <- file.path("output/xpt", paste0(tolower(name), ".xpt"))
+  back <- read_xpt(path)
+  d    <- diffdf(clean(datasets[[name]]), clean(back), suppress_warnings = TRUE)
+  tibble(Dataset = name, File = basename(path),
+         Rows = nrow(back), Variables = ncol(back),
+         `Size (KB)` = round(file.size(path) / 1024),
+         `Differences after round trip` = ifelse(diffdf_has_issues(d), "Yes", "None"))
+})
+
+roundtrip %>% gt() %>% tab_header(title = "XPT round-trip check")
+```
+
+## Notes
+
+- Files were written with `xportr_write`, which uses XPT version 5 as the
+  FDA requires (not version 8, which allows longer names and labels).
+- Define-XML, which describes these files for a reviewer, was out of scope.
