@@ -1,3 +1,103 @@
-# Conclusions and limitations
+# Conclusions
 
-*Coming soon.*
+```{r}
+#| include: false
+library(dplyr)
+library(survival)
+
+arms  <- c("Placebo", "Xanomeline Low Dose", "Xanomeline High Dose")
+adsl  <- readRDS("data/adam/adsl.rds")
+adae  <- readRDS("data/adam/adae.rds")
+adtte <- readRDS("data/adam/adtte.rds") %>%
+  filter(PARAMCD == "TTDE") %>%
+  mutate(TRT01A = factor(TRT01A, levels = arms), EVENT = 1 - CNSR)
+
+queries <- read.csv("output/logs/query_log.csv")
+q_n     <- function(chk) sum(queries$CHECK == chk)
+
+E  <- as.numeric(tapply(adtte$EVENT, adtte$TRT01A, sum))
+N  <- as.numeric(table(adtte$TRT01A))
+hr <- summary(coxph(Surv(AVAL, EVENT) ~ TRT01A, data = adtte, ties = "efron"))$conf.int
+hr_txt <- function(i) sprintf("%.1f (95%% CI %.1f to %.1f)", hr[i, 1], hr[i, 3], hr[i, 4])
+```
+
+## What was delivered
+
+Starting from raw CRF data, this project reproduced the core work a
+biostatistics CRO does on a safety analysis, entirely in R and Quarto:
+
+| Stage | Output | Chapter |
+|---|---|---|
+| Plan | Statistical analysis plan; FDA-based mock shells | 1, Appendix B |
+| SDTM | DM and AE built from raw data with `sdtm.oak` | 2, 3 |
+| Data review | Package and study-specific checks; query log of `r nrow(queries)` queries | 4 |
+| ADaM | ADSL (`r nrow(adsl)` subjects), ADAE (`r nrow(adae)` records), ADTTE (`r nrow(adtte)` subjects) with `admiral` | 5, 6, 7 |
+| QC | Independent double programming of ADSL and ADTTE; TEAE reconciliation | 8 |
+| Submission | SAS transport (XPT) files | 9 |
+| TLFs | FDA Tables 2, 7 and 14; Figure 4; Cox model table | 10, 11 |
+
+Each derived dataset was compared against the pharmaverse reference
+datasets. Every remaining difference is explained in a note to file rather
+than ignored.
+
+## Data quality findings
+
+- **One error in the reference data.** In AE, subject 01-716-1063 has a study
+  day of 366 in the reference SDTM, but the AE started on the first day of
+  treatment, so the correct value is 1.
+- **Outcome and end date disagree** for `r q_n("check_ae_aeout_aeendtc_nonfatal")`
+  non-fatal AEs (for example, recovered with no end date).
+- **`r q_n("AE-04")` AEs start before informed consent.** These are likely
+  pre-existing conditions that belong in medical history.
+- **`r q_n("AE-05")` AEs have a seriousness criterion but are not marked
+  serious.** This came to light only when building Table 7, a reminder that
+  programming the outputs is itself a data check.
+- **Treatment-emergent flags:** 13 records differ from the reference. All are
+  explained by two rules: the reference's 30-day post-treatment window, and
+  how missing start dates are handled.
+
+In a live study, the queries would go to sites and the pipeline would be
+re-run once they are answered. Because every step is code, that re-run takes
+one command.
+
+## Safety findings
+
+- **Skin and subcutaneous tissue disorders** had the largest excess on
+  Xanomeline of any system organ class (Table 14), led by pruritus.
+- **Dermatologic events come early.** `r E[2]` of `r N[2]` Low Dose and
+  `r E[3]` of `r N[3]` High Dose subjects had one, compared with `r E[1]` of
+  `r N[1]` on placebo. Half of each Xanomeline arm had their first event
+  within about a month.
+- **The rate is four to five times that on placebo:** hazard ratio
+  `r hr_txt(1)` for Low Dose and `r hr_txt(2)` for High Dose. Adjusting for
+  age and sex, broadening the event definition, and checking proportional
+  hazards all leave this unchanged.
+- **Dose matters less than being on Xanomeline.** The two dose arms are
+  nearly identical, and about a third of placebo subjects also had a skin
+  event, which points to the patch itself contributing.
+
+For a sponsor, the practical message is that skin reactions are the main
+tolerability issue for the Xanomeline patch. They should be expected early,
+monitored in the first month, and considered when choosing a dose, because
+the lower dose brings little reduction in skin risk.
+
+## Limitations
+
+- Only two SDTM domains (DM and AE) were built from raw data; the rest of
+  the study data was not needed for this question.
+- The survival analysis is exploratory, with no multiplicity adjustment, and
+  few subjects remain at risk after about day 112.
+- Analyses use actual treatment, which differs from randomised treatment for
+  12 subjects.
+
+## Next steps
+
+With more time, the natural extensions are:
+
+1. Build the remaining SDTM domains (EX, DS, LB, VS) and validate them with
+   Pinnacle 21 Community.
+2. Add Define-XML and a reviewer's guide, to complete a submission package.
+3. Add exposure-adjusted incidence rates, which account for the shorter time
+   on treatment in the High Dose arm.
+4. Treat discontinuation as a competing risk, to check that early dropout is
+   not biasing the Kaplan-Meier estimates.

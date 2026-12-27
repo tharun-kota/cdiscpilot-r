@@ -1,3 +1,247 @@
 # Safety story: time to first dermatologic event
 
-*Coming soon.*
+Chapter 10 showed that skin and subcutaneous tissue disorders were the system
+organ class with the largest excess on Xanomeline. This chapter asks the
+question a safety reviewer would ask next: **how soon** do these events
+appear, and how much faster on Xanomeline than on placebo? The analyses follow
+the SAP ([Chapter 1](01-sap.qmd)) and the shells F-04 and T-COX in
+[Appendix B](B-mock-shells.qmd).
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(survival)
+library(ggsurvfit)
+library(ggplot2)
+library(gt)
+
+arms <- c("Placebo", "Xanomeline Low Dose", "Xanomeline High Dose")
+
+adsl  <- readRDS("data/adam/adsl.rds")
+adae  <- readRDS("data/adam/adae.rds")
+adtte <- readRDS("data/adam/adtte.rds") %>%
+  filter(PARAMCD == "TTDE") %>%
+  select(-any_of(c("AGE", "SEX"))) %>%
+  left_join(select(adsl, USUBJID, AGE, SEX), by = "USUBJID") %>%
+  mutate(TRT01A = factor(TRT01A, levels = arms),
+         EVENT  = 1 - CNSR)                 # survival functions want 1 = event
+
+dir.create("output/tlf", recursive = TRUE, showWarnings = FALSE)
+
+ne      <- function(x) ifelse(is.na(x), "NE", sprintf("%.0f", x))
+hr_fmt  <- function(m) {
+  ci <- summary(m)$conf.int
+  ci <- ci[grep("^TRT01A", rownames(ci)), , drop = FALSE]
+  c("Reference", sprintf("%.2f (%.2f, %.2f)", ci[, 1], ci[, 3], ci[, 4]))
+}
+```
+
+## Kaplan-Meier analysis (Figure 4)
+
+```{r}
+fit <- survfit2(Surv(AVAL, EVENT) ~ TRT01A, data = adtte)
+km  <- summary(fit)$table
+
+lr   <- survdiff(Surv(AVAL, EVENT) ~ TRT01A, data = adtte)
+lr_p <- pchisq(lr$chisq, df = length(lr$n) - 1, lower.tail = FALSE)
+
+# 95% CIs every 28 days, drawn as vertical bars (FDA Figure 4 style)
+s <- summary(fit, times = seq(28, 168, by = 28))
+ci_df <- tibble(
+  time   = s$time,
+  strata = factor(sub("TRT01A=", "", s$strata), levels = arms),
+  lower  = 1 - s$upper,
+  upper  = 1 - s$lower
+)
+```
+
+```{r}
+#| label: fig-f04
+#| fig-width: 10
+#| fig-height: 7.5
+#| fig-cap: "Cumulative percentage of subjects with a dermatologic event, by actual treatment. Vertical bars are 95% CIs every 28 days; + marks censored subjects."
+f04 <- fit %>%
+  ggsurvfit(type = "risk", linetype_aes = TRUE) +
+  add_censor_mark(size = 1.5) +
+  geom_errorbar(data = ci_df,
+                aes(x = time, ymin = lower, ymax = upper, colour = strata),
+                width = 4, inherit.aes = FALSE) +
+  scale_x_continuous(breaks = seq(0, 196, by = 28), limits = c(0, 200)) +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+  labs(x = "Time from first dose (days)",
+       y = "Cumulative % of subjects with a dermatologic event",
+       title = stringr::str_wrap(
+         "Figure 4: Kaplan-Meier Plot: Time to Onset of Dermatologic Events, Safety Population, Study CDISCPILOT01",
+         width = 70)) +
+  theme_bw(base_size = 11) +
+  theme(legend.position = "bottom", legend.title = element_blank(),
+        plot.title = element_text(size = 11)) +
+  add_risktable(
+    risktable_stats = c("n.risk", "cum.event"),
+    stats_label = list(n.risk = "Number of subjects at risk",
+                       cum.event = "Cumulative number of subjects with event"),
+    size = 3,
+    risktable_height = 0.3,
+    theme = theme_risktable_default(axis.text.y.size = 9, plot.title.size = 9)
+  )
+
+ggsave("output/tlf/f04_km_derm.png", f04, width = 10, height = 7.5, dpi = 300)
+f04
+```
+
+[Download Figure 4 (PNG, 300 dpi)](output/tlf/f04_km_derm.png)
+
+## Cox proportional hazards model (Table T-COX)
+
+```{r}
+cox_u <- coxph(Surv(AVAL, EVENT) ~ TRT01A,             data = adtte, ties = "efron")
+cox_a <- coxph(Surv(AVAL, EVENT) ~ TRT01A + AGE + SEX, data = adtte, ties = "efron")
+
+N <- km[, "records"]; E <- km[, "events"]
+
+tcox_m <- rbind(
+  sprintf("%d (%.1f)", E, 100 * E / N),
+  sprintf("%d (%.1f)", N - E, 100 * (N - E) / N),
+  sprintf("%s (%s, %s)", ne(km[, "median"]), ne(km[, "0.95LCL"]), ne(km[, "0.95UCL"])),
+  hr_fmt(cox_u),
+  hr_fmt(cox_a)
+)
+colnames(tcox_m) <- c("Placebo", "Low", "High")
+
+tcox <- tibble(Statistic = c(
+  "Subjects with event, n (%)",
+  "Censored, n (%)",
+  "Median time to event, days (95% CI)",
+  "Hazard ratio vs placebo, unadjusted (95% CI)",
+  "Hazard ratio vs placebo, adjusted for age and sex (95% CI)"
+)) %>% bind_cols(as_tibble(tcox_m))
+
+tcox_gt <- tcox %>%
+  gt(rowname_col = "Statistic") %>%
+  cols_label(
+    Placebo = md(paste0("**Placebo**<br>N = ", N[1])),
+    Low     = md(paste0("**Xanomeline Low Dose**<br>N = ", N[2])),
+    High    = md(paste0("**Xanomeline High Dose**<br>N = ", N[3]))
+  ) %>%
+  cols_align("center", columns = c(Placebo, Low, High)) %>%
+  tab_header(title = "Table T-COX: Time to First Dermatologic Event, Kaplan-Meier Summary and Cox Proportional Hazards Model, Safety Population, Study CDISCPILOT01") %>%
+  tab_source_note(paste0("Log-rank test (three arms): p ", format.pval(lr_p, eps = 0.001), ".")) %>%
+  tab_source_note("Time is from first dose. Subjects without an event are censored at last dose, or at end of study if no last dose is recorded.") %>%
+  tab_source_note("Hazard ratios from Cox models with Efron ties; adjusted model includes age (continuous) and sex. NE = not estimable.") %>%
+  tab_source_note("Source: ADTTE (PARAMCD = TTDE), ADSL. Program: 11-safety-story.qmd.")
+
+gtsave(tcox_gt, "output/tlf/tcox_derm.rtf")
+tcox_gt
+```
+
+[Download Table T-COX (RTF)](output/tlf/tcox_derm.rtf)
+
+### Proportional hazards check
+
+```{r}
+zph <- cox.zph(cox_a)
+zph_p <- zph$table[, "p"]
+
+as.data.frame(zph$table) %>%
+  tibble::rownames_to_column("Term") %>%
+  gt() %>%
+  fmt_number(columns = c(chisq, p), decimals = 2) %>%
+  tab_header(title = "Schoenfeld residual test (adjusted model)")
+```
+
+## Sensitivity analysis: broader event definition
+
+The SAP's primary definition excludes five skin terms that are unlikely to be
+treatment-related (for example, actinic keratosis). The sensitivity analysis
+counts every Skin SOC term (`DERMSFL = "Y"`), with the same window and
+censoring rules.
+
+```{r}
+cens <- adsl %>%
+  filter(SAFFL == "Y") %>%
+  transmute(USUBJID, TRT01A = factor(TRT01A, levels = arms),
+            TRTSDT, LSTTRTDT = coalesce(TRTEDT, EOSDT))
+
+ev <- adae %>%
+  filter(TRTEMFL == "Y", DERMSFL == "Y") %>%
+  select(USUBJID, ASTDT) %>%
+  inner_join(cens, by = "USUBJID") %>%
+  filter(ASTDT >= TRTSDT, ASTDT <= LSTTRTDT) %>%
+  group_by(USUBJID) %>%
+  summarise(EVDT = min(ASTDT), .groups = "drop")
+
+sens <- cens %>%
+  left_join(ev, by = "USUBJID") %>%
+  mutate(EVENT = as.integer(!is.na(EVDT)),
+         AVAL  = as.numeric(coalesce(EVDT, LSTTRTDT) - TRTSDT) + 1)
+
+cox_s <- coxph(Surv(AVAL, EVENT) ~ TRT01A, data = sens, ties = "efron")
+E_s   <- as.numeric(tapply(sens$EVENT, sens$TRT01A, sum))
+
+tibble(
+  Analysis = c("Primary (with exclusions)", "Sensitivity (all Skin SOC terms)"),
+  Placebo = c(E[1], E_s[1]), Low = c(E[2], E_s[2]), High = c(E[3], E_s[3]),
+  `HR Low vs Placebo`  = c(hr_fmt(cox_u)[2], hr_fmt(cox_s)[2]),
+  `HR High vs Placebo` = c(hr_fmt(cox_u)[3], hr_fmt(cox_s)[3])
+) %>%
+  gt() %>%
+  tab_spanner("Subjects with event", columns = c(Placebo, Low, High)) %>%
+  tab_header(title = "Primary vs sensitivity analysis (unadjusted Cox HR, 95% CI)")
+```
+
+## What the data say
+
+**Dermatologic events come early and often on Xanomeline.** By the end of
+treatment, `r E[2]` of `r N[2]` Low Dose and `r E[3]` of `r N[3]` High Dose
+subjects had a dermatologic event, compared with `r E[1]` of `r N[1]` on
+placebo. Half of each Xanomeline arm had their first event within about a
+month (median `r ne(km[2, "median"])` and `r ne(km[3, "median"])` days). The
+placebo median was not reached, because fewer than half of placebo subjects
+ever had an event. The curves separate in the first two weeks (log-rank
+p `r format.pval(lr_p, eps = 0.001)`).
+
+**The risk is four to five times that on placebo.** Subjects on Low Dose had
+their first event at `r hr_fmt(cox_u)[2]` times the rate on placebo, and
+subjects on High Dose at `r hr_fmt(cox_u)[3]` times. Adjusting for age and sex
+barely changes this (`r hr_fmt(cox_a)[2]` and `r hr_fmt(cox_a)[3]`), so the
+effect is not explained by baseline differences between the arms.
+
+**A single hazard ratio is a fair summary.** The Schoenfeld test shows no
+evidence that the treatment effect changes over time (treatment
+p = `r sprintf("%.2f", zph_p["TRT01A"])`, global
+p = `r sprintf("%.2f", zph_p["GLOBAL"])`).
+
+**The finding is robust to the event definition.** Counting every Skin SOC
+term adds only a few events, and the hazard ratios stay almost the same
+(`r hr_fmt(cox_s)[2]` and `r hr_fmt(cox_s)[3]`).
+
+**There is little sign of a dose-response.** The Low and High Dose curves
+overlap throughout, and their hazard-ratio intervals overlap heavily. Being on
+Xanomeline matters more than the dose. Even so, about a third of placebo
+subjects also had an event, which points to the patch itself (adhesive or
+vehicle) contributing to skin reactions in every arm.
+
+### Limitations
+
+- **Few subjects at risk late in treatment.** By day 112, only 9 Low Dose and
+  4 High Dose subjects were still event-free and on treatment, so the right
+  side of the curves is imprecise.
+- **Censoring may not be independent of risk.** Subjects who stopped
+  treatment early for other reasons are censored at their last dose; if they
+  differed in skin risk, the estimates would be biased. Discontinuation for
+  adverse events was higher on Xanomeline (Table 7).
+- **Analysis by actual treatment.** Twelve subjects randomised to High Dose
+  received Low Dose, so the arms are not exactly the randomised groups.
+- **Exploratory.** No adjustment for multiplicity. The higher rate in men
+  (adjusted HR for male sex, `r sprintf("%.2f", summary(cox_a)$conf.int["SEXM", 1])`)
+  was not a pre-specified hypothesis and should not be over-read.
+
+## Deviations from the shells
+
+| Output | Deviation |
+|---|---|
+| F-04 | Colour and line type distinguish arms; the FDA example uses black and white |
+| F-04 | Delivered as PNG; RTF figure embedding was not set up |
+| T-COX | Not an FDA shell; added for the survival analysis pre-specified in the SAP |

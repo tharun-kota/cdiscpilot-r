@@ -1,3 +1,257 @@
 # FDA Tables 2, 7 and 14
 
-*Coming soon.*
+Each table is programmed to its mock shell in [Appendix B](B-mock-shells.qmd),
+based on the FDA *Standard Safety Tables and Figures: Integrated Guide*. Tables
+are shown here and saved as RTF files for download.
+
+## Setup
+
+```{r}
+#| message: false
+library(dplyr)
+library(tidyr)
+library(gtsummary)
+library(gt)
+
+adsl <- readRDS("data/adam/adsl.rds")
+adae <- readRDS("data/adam/adae.rds")
+dir.create("output/tlf", recursive = TRUE, showWarnings = FALSE)
+
+arms <- c("Placebo", "Xanomeline Low Dose", "Xanomeline High Dose")
+
+pretty_term <- function(x) {
+  recode(x,
+    "WHITE" = "White",
+    "BLACK OR AFRICAN AMERICAN" = "Black or African American",
+    "AMERICAN INDIAN OR ALASKA NATIVE" = "American Indian or Alaska Native",
+    "ASIAN" = "Asian",
+    "HISPANIC OR LATINO" = "Hispanic or Latino",
+    "NOT HISPANIC OR LATINO" = "Not Hispanic or Latino",
+    "NOT REPORTED" = "Not reported",
+    .default = stringr::str_to_sentence(x))
+}
+
+adsl_saf <- adsl %>%
+  filter(SAFFL == "Y") %>%
+  mutate(
+    TRT01A  = factor(TRT01A, levels = arms),
+    SEX     = factor(SEX, levels = c("F", "M"), labels = c("Female", "Male")),
+    AGEGR1  = factor(AGEGR1, levels = c("<65", "65-80", ">80"),
+                     labels = c("< 65", "65 to 80", "> 80")),
+    RACE    = pretty_term(RACE),
+    ETHNIC  = pretty_term(ETHNIC),
+    COUNTRY = recode(COUNTRY, "USA" = "United States")
+  )
+
+arms_n <- adsl_saf %>% count(TRT01A, name = "N")
+n_lab  <- setNames(arms_n$N, as.character(arms_n$TRT01A))
+
+teae <- adae %>%
+  filter(SAFFL == "Y", TRTEMFL == "Y") %>%
+  mutate(TRT01A = factor(TRT01A, levels = arms))
+```
+
+### Risk differences
+
+The SAP pre-specifies Newcombe score intervals for risk differences, because
+several AE categories have very small counts.
+
+```{r}
+wilson <- function(x, n, z = qnorm(0.975)) {
+  p <- x / n
+  centre <- (p + z^2 / (2 * n)) / (1 + z^2 / n)
+  half   <- z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2)) / (1 + z^2 / n)
+  c(lower = centre - half, upper = centre + half)
+}
+
+newcombe <- function(x1, n1, x2, n2) {
+  p1 <- x1 / n1; p2 <- x2 / n2
+  w1 <- wilson(x1, n1); w2 <- wilson(x2, n2)
+  d  <- p1 - p2
+  lo <- d - sqrt((p1 - w1[["lower"]])^2 + (w2[["upper"]] - p2)^2)
+  hi <- d + sqrt((w1[["upper"]] - p1)^2 + (p2 - w2[["lower"]])^2)
+  sprintf("%.1f (%.1f, %.1f)", 100 * d, 100 * lo, 100 * hi)
+}
+
+arm_labels <- function(tbl) {
+  tbl %>% cols_label(
+    Placebo = md(paste0("**Placebo**<br>N = ", n_lab[["Placebo"]], "<br>n (%)")),
+    Low     = md(paste0("**Xanomeline Low Dose**<br>N = ", n_lab[["Xanomeline Low Dose"]], "<br>n (%)")),
+    High    = md(paste0("**Xanomeline High Dose**<br>N = ", n_lab[["Xanomeline High Dose"]], "<br>n (%)")),
+    RD_Low  = md("**Risk difference¹**<br>Low Dose vs Placebo<br>% (95% CI)"),
+    RD_High = md("**Risk difference¹**<br>High Dose vs Placebo<br>% (95% CI)")
+  ) %>%
+    cols_align("center", columns = c(Placebo, Low, High, RD_Low, RD_High))
+}
+```
+
+## Table 2: Demographics
+
+```{r}
+t02 <- adsl_saf %>%
+  select(TRT01A, SEX, AGE, AGEGR1, RACE, ETHNIC, COUNTRY, WEIGHTBL, HEIGHTBL, BMIBL) %>%
+  tbl_summary(
+    by = TRT01A,
+    type = list(AGE ~ "continuous2", c(WEIGHTBL, HEIGHTBL, BMIBL) ~ "continuous"),
+    statistic = list(
+      AGE ~ c("{mean} ({sd})", "{median} ({min}, {max})"),
+      c(WEIGHTBL, HEIGHTBL, BMIBL) ~ "{mean} ({sd})",
+      all_categorical() ~ "{n} ({p})"
+    ),
+    digits = list(
+      AGE ~ c(1, 2, 1, 0, 0),
+      c(WEIGHTBL, HEIGHTBL, BMIBL) ~ c(1, 2),
+      all_categorical() ~ c(0, 1)
+    ),
+    label = list(
+      SEX ~ "Sex, n (%)", AGE ~ "Age, years", AGEGR1 ~ "Age group, n (%)",
+      RACE ~ "Race, n (%)", ETHNIC ~ "Ethnicity, n (%)",
+      COUNTRY ~ "Country of participation, n (%)",
+      WEIGHTBL ~ "Weight (kg), mean (SD)", HEIGHTBL ~ "Height (cm), mean (SD)",
+      BMIBL ~ "BMI (kg/m²), mean (SD)"
+    ),
+    missing = "no"
+  ) %>%
+  add_overall(last = TRUE, col_label = "**Total**  \nN = {N}") %>%
+  modify_header(all_stat_cols(stat_0 = FALSE) ~ "**{level}**  \nN = {n}",
+                label ~ "**Characteristic**") %>%
+  remove_footnote_header()
+
+t02_gt <- t02 %>%
+  as_gt() %>%
+  tab_header(title = "Table 2: Demographics and Baseline Clinical Characteristics, Safety Population, Study CDISCPILOT01") %>%
+  tab_source_note("Percentages are based on N, the number of subjects in the safety population in each arm.") %>%
+  tab_source_note("DM contains 306 subjects including screen failures; this table includes the safety population only.") %>%
+  tab_source_note(paste0("Weight and BMI are missing for ", sum(is.na(adsl_saf$WEIGHTBL)),
+                         " subject with no baseline weight; means use non-missing values.")) %>%
+  tab_source_note("Source: ADSL. Program: 10-tables.qmd.")
+
+gtsave(t02_gt, "output/tlf/t02_demographics.rtf")
+t02_gt
+```
+
+[Download Table 2 (RTF)](output/tlf/t02_demographics.rtf)
+
+## Table 7: Overview of adverse events
+
+```{r}
+t07_row <- function(label, data) {
+  x <- data %>%
+    distinct(USUBJID, TRT01A) %>%
+    count(TRT01A, name = "x") %>%
+    right_join(arms_n, by = "TRT01A") %>%
+    mutate(x = coalesce(x, 0L)) %>%
+    arrange(TRT01A)
+  cell <- sprintf("%d (%.1f)", x$x, 100 * x$x / x$N)
+  tibble(Category = label, Placebo = cell[1], Low = cell[2], High = cell[3],
+         RD_Low  = newcombe(x$x[2], x$N[2], x$x[1], x$N[1]),
+         RD_High = newcombe(x$x[3], x$N[3], x$x[1], x$N[1]))
+}
+
+crit <- c("AESDTH", "AESLIFE", "AESHOSP", "AESDISAB", "AESCONG", "AESCAN", "AESOD")
+incons   <- teae %>% filter(AESER != "Y", if_any(all_of(crit), ~ .x %in% "Y"))
+n_incons <- n_distinct(incons$USUBJID)
+
+sae <- filter(teae, AESER == "Y")
+max_sev <- teae %>%
+  mutate(sevn = match(AESEV, c("MILD", "MODERATE", "SEVERE"))) %>%
+  group_by(USUBJID, TRT01A) %>%
+  summarise(sevn = max(sevn, na.rm = TRUE), .groups = "drop")
+
+t07 <- bind_rows(
+  t07_row("SAE",                                  sae),
+  t07_row("Death",                                filter(sae, AESDTH == "Y")),
+  t07_row("Life-threatening",                     filter(sae, AESLIFE == "Y")),
+  t07_row("Initial or prolonged hospitalization", filter(sae, AESHOSP == "Y")),
+  t07_row("Disability or permanent damage",       filter(sae, AESDISAB == "Y")),
+  t07_row("Congenital anomaly or birth defect",   filter(sae, AESCONG == "Y")),
+  t07_row("Other (cancer or overdose)",           filter(sae, AESCAN == "Y" | AESOD == "Y")),
+  t07_row("AE leading to permanent discontinuation of study treatment",
+          filter(adsl_saf, DCSREAS == "ADVERSE EVENT")),
+  t07_row("Any TEAE",                             teae),
+  t07_row("Mild",                                 filter(max_sev, sevn == 1)),
+  t07_row("Moderate",                             filter(max_sev, sevn == 2)),
+  t07_row("Severe",                               filter(max_sev, sevn == 3))
+)
+
+t07_gt <- t07 %>%
+  gt(rowname_col = "Category") %>%
+  tab_stub_indent(rows = c(2:7, 10:12), indent = 3) %>%
+  arm_labels() %>%
+  tab_header(title = "Table 7: Overview of Adverse Events, Safety Population, Study CDISCPILOT01") %>%
+  tab_source_note("Source: ADAE, ADSL. Program: 10-tables.qmd.") %>%
+  tab_source_note("Note: TEAE = AE with onset on or after first dose. MedDRA version as coded in the source data.") %>%
+  tab_source_note("Note: Duration = 26-week double-blind treatment period.") %>%
+  tab_source_note("¹ Percentage points, each dose vs placebo; 95% CI by the Newcombe score method.") %>%
+  tab_source_note("SAE as flagged by the investigator (AESER = Y); criterion rows count SAEs meeting that criterion. 'Other' = cancer or overdose (AESMIE not collected).") %>%
+  tab_source_note(paste0(n_incons, " subjects had a TEAE with a seriousness criterion recorded but AESER = N; these are not counted as SAEs and are queried (Chapter 4, AE-05).")) %>%
+  tab_source_note("AE leading to discontinuation is taken from subject disposition (AEACN not collected).") %>%
+  tab_source_note("Severity rows count each subject once, at their most severe TEAE.")
+
+gtsave(t07_gt, "output/tlf/t07_ae_overview.rtf")
+t07_gt
+```
+
+[Download Table 7 (RTF)](output/tlf/t07_ae_overview.rtf)
+
+## Table 14: Adverse events by SOC and PT
+
+```{r}
+arms_f <- arms_n
+
+cnt <- function(df, keys) {
+  df %>%
+    distinct(across(all_of(c("USUBJID", "TRT01A", keys)))) %>%
+    count(across(all_of(c(keys, "TRT01A"))), name = "x") %>%
+    complete(nesting(!!!syms(keys)), TRT01A = factor(arms, levels = arms),
+             fill = list(x = 0L)) %>%
+    left_join(arms_f, by = "TRT01A") %>%
+    mutate(arm = c("Placebo", "Low", "High")[as.integer(TRT01A)]) %>%
+    select(-TRT01A) %>%
+    pivot_wider(names_from = arm, values_from = c(x, N)) %>%
+    mutate(
+      rd_high = x_High / N_High - x_Placebo / N_Placebo,
+      Placebo = sprintf("%d (%.1f)", x_Placebo, 100 * x_Placebo / N_Placebo),
+      Low     = sprintf("%d (%.1f)", x_Low,     100 * x_Low     / N_Low),
+      High    = sprintf("%d (%.1f)", x_High,    100 * x_High    / N_High),
+      RD_Low  = mapply(newcombe, x_Low,  N_Low,  x_Placebo, N_Placebo),
+      RD_High = mapply(newcombe, x_High, N_High, x_Placebo, N_Placebo)
+    )
+}
+
+soc <- cnt(teae, "AESOC") %>% arrange(desc(rd_high), AESOC) %>% mutate(soc_rank = row_number())
+pt  <- cnt(teae, c("AESOC", "AEDECOD")) %>% left_join(select(soc, AESOC, soc_rank), by = "AESOC")
+
+t14 <- bind_rows(
+  soc %>% mutate(lvl = 0, Category = AESOC),
+  pt  %>% mutate(lvl = 1, Category = AEDECOD)
+) %>%
+  arrange(soc_rank, lvl, desc(rd_high), Category) %>%
+  select(lvl, Category, Placebo, Low, High, RD_Low, RD_High)
+
+t14_gt <- t14 %>%
+  gt(rowname_col = "Category") %>%
+  cols_hide(lvl) %>%
+  tab_stub_indent(rows = lvl == 1, indent = 3) %>%
+  tab_style(style = cell_text(weight = "bold"), locations = cells_stub(rows = lvl == 0)) %>%
+  arm_labels() %>%
+  tab_header(title = "Table 14: Subjects With Adverse Events by System Organ Class and Preferred Term, Safety Population, Study CDISCPILOT01") %>%
+  tab_source_note("Source: ADAE, ADSL. Program: 10-tables.qmd.") %>%
+  tab_source_note("Note: TEAE = AE with onset on or after first dose. MedDRA version as coded in the source data.") %>%
+  tab_source_note("Note: A subject is counted once per SOC and once per PT. Percentages are based on N.") %>%
+  tab_source_note("¹ Percentage points, each dose vs placebo; 95% CI by the Newcombe score method.") %>%
+  tab_source_note("Ordered by the High Dose vs Placebo risk difference, largest first: SOCs, then PTs within SOC; ties alphabetical.")
+
+gtsave(t14_gt, "output/tlf/t14_ae_soc_pt.rtf")
+t14_gt
+```
+
+[Download Table 14 (RTF)](output/tlf/t14_ae_soc_pt.rtf)
+
+## Deviations from the shells
+
+| Table | Deviation |
+|---|---|
+| T-02 | Weight, height and BMI appear without the "Baseline clinical characteristics" heading row |
+| T-07 | 22 subjects' SAE criteria were inconsistent with AESER; only AESER = Y events are counted as SAEs (footnoted and queried) |
+| All | Single trial, three arms, as documented in Appendix B |
