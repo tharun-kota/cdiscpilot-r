@@ -246,8 +246,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#what-you-need" id="toc-what-you-need" class="nav-link active" data-scroll-target="#what-you-need"><span class="header-section-number">A.1</span> What you need</a></li>
+  <li><a href="#steps" id="toc-steps" class="nav-link" data-scroll-target="#steps"><span class="header-section-number">A.2</span> Steps</a></li>
+  <li><a href="#order-of-execution" id="toc-order-of-execution" class="nav-link" data-scroll-target="#order-of-execution"><span class="header-section-number">A.3</span> Order of execution</a></li>
+  <li><a href="#freezing" id="toc-freezing" class="nav-link" data-scroll-target="#freezing"><span class="header-section-number">A.4</span> Freezing</a></li>
+  <li><a href="#outputs" id="toc-outputs" class="nav-link" data-scroll-target="#outputs"><span class="header-section-number">A.5</span> Outputs</a></li>
+  <li><a href="#software-versions" id="toc-software-versions" class="nav-link" data-scroll-target="#software-versions"><span class="header-section-number">A.6</span> Software versions</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content">
@@ -271,11 +282,721 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>Coming soon.</em></p>
+<p>Everything in this book, from raw data to the final tables, is produced by the code in its chapters. This appendix explains how to rebuild it from scratch and records the software versions used.</p>
+<section id="what-you-need" class="level2" data-number="A.1">
+<h2 data-number="A.1" class="anchored" data-anchor-id="what-you-need"><span class="header-section-number">A.1</span> What you need</h2>
+<ul>
+<li><strong>R</strong> (version shown below) and <strong>RStudio</strong></li>
+<li><strong>Quarto</strong> (installed with recent versions of RStudio)</li>
+<li><strong>Git</strong>, to clone the repository</li>
+</ul>
+<p>No SAS licence and no external data are needed. All data come from the pharmaverse R packages, which <code>renv</code> installs.</p>
+</section>
+<section id="steps" class="level2" data-number="A.2">
+<h2 data-number="A.2" class="anchored" data-anchor-id="steps"><span class="header-section-number">A.2</span> Steps</h2>
+<ol type="1">
+<li><p><strong>Clone the repository</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/tharun-kota/cdiscpilot-r.git</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div></li>
+<li><p><strong>Open the project</strong> in RStudio by double-clicking the <code>.Rproj</code> file. This starts <code>renv</code> automatically.</p></li>
+<li><p><strong>Install the exact package versions</strong> recorded in <code>renv.lock</code>:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">restore</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div></li>
+<li><p><strong>Render the book</strong> in the RStudio Terminal:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The rendered site is written to <code>_book/</code>. Open <code>_book/index.html</code> in a browser.</p></li>
+</ol>
+</section>
+<section id="order-of-execution" class="level2" data-number="A.3">
+<h2 data-number="A.3" class="anchored" data-anchor-id="order-of-execution"><span class="header-section-number">A.3</span> Order of execution</h2>
+<p>Chapters must run in order, because each one reads the datasets saved by the chapters before it. <code>quarto render</code> does this automatically.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Chapter</th>
+<th>Reads</th>
+<th>Writes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2 SDTM DM</td>
+<td><code>pharmaverseraw</code>, <code>specs/sdtm_ct.csv</code></td>
+<td><code>data/sdtm/dm.rds</code></td>
+</tr>
+<tr class="even">
+<td>3 SDTM AE</td>
+<td><code>pharmaverseraw</code>, <code>dm.rds</code></td>
+<td><code>data/sdtm/ae.rds</code></td>
+</tr>
+<tr class="odd">
+<td>4 Data review</td>
+<td><code>dm.rds</code>, <code>ae.rds</code></td>
+<td><code>output/logs/query_log.csv</code></td>
+</tr>
+<tr class="even">
+<td>5 ADSL</td>
+<td>SDTM datasets</td>
+<td><code>data/adam/adsl.rds</code></td>
+</tr>
+<tr class="odd">
+<td>6 ADAE</td>
+<td><code>ae.rds</code>, <code>adsl.rds</code></td>
+<td><code>data/adam/adae.rds</code></td>
+</tr>
+<tr class="even">
+<td>7 ADTTE</td>
+<td><code>adsl.rds</code>, <code>adae.rds</code></td>
+<td><code>data/adam/adtte.rds</code></td>
+</tr>
+<tr class="odd">
+<td>8 QC</td>
+<td>SDTM and ADaM datasets</td>
+<td><code>output/logs/qc_log.csv</code></td>
+</tr>
+<tr class="even">
+<td>9 XPT export</td>
+<td>All datasets</td>
+<td><code>output/xpt/*.xpt</code>, <code>specs/xpt_spec.csv</code></td>
+</tr>
+<tr class="odd">
+<td>10 Tables</td>
+<td><code>adsl.rds</code>, <code>adae.rds</code></td>
+<td><code>output/tlf/*.rtf</code></td>
+</tr>
+<tr class="even">
+<td>11 Safety story</td>
+<td><code>adsl.rds</code>, <code>adae.rds</code>, <code>adtte.rds</code></td>
+<td><code>output/tlf/f04_km_derm.png</code>, <code>tcox_derm.rtf</code></td>
+</tr>
+<tr class="odd">
+<td>12 Conclusions</td>
+<td>Datasets and logs</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="freezing" class="level2" data-number="A.4">
+<h2 data-number="A.4" class="anchored" data-anchor-id="freezing"><span class="header-section-number">A.4</span> Freezing</h2>
+<p>The book uses <code>freeze: auto</code>. A chapter is only re-run when its own code changes; otherwise Quarto reuses the stored results in <code>_freeze/</code>. To force a full re-run, for example after updating packages, delete <code>_freeze/</code> and render again.</p>
+</section>
+<section id="outputs" class="level2" data-number="A.5">
+<h2 data-number="A.5" class="anchored" data-anchor-id="outputs"><span class="header-section-number">A.5</span> Outputs</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Folder</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>output/tlf/</code></td>
+<td>Tables 2, 7, 14 and T-COX (RTF); Figure 4 (PNG)</td>
+</tr>
+<tr class="even">
+<td><code>output/xpt/</code></td>
+<td>DM, AE, ADSL, ADAE and ADTTE as XPT version 5</td>
+</tr>
+<tr class="odd">
+<td><code>output/logs/</code></td>
+<td>Query log and QC log (CSV)</td>
+</tr>
+<tr class="even">
+<td><code>specs/</code></td>
+<td>Controlled terminology and XPT spec (CSV)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="software-versions" class="level2" data-number="A.6">
+<h2 data-number="A.6" class="anchored" data-anchor-id="software-versions"><span class="header-section-number">A.6</span> Software versions</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div id="qxrmiklilo" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#qxrmiklilo table {
+  font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#qxrmiklilo thead, #qxrmiklilo tbody, #qxrmiklilo tfoot, #qxrmiklilo tr, #qxrmiklilo td, #qxrmiklilo th {
+  border-style: none;
+}
+
+#qxrmiklilo p {
+  margin: 0;
+  padding: 0;
+}
+
+#qxrmiklilo .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 16px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: #FFFFFF;
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#qxrmiklilo .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: #FFFFFF;
+  border-bottom-width: 0;
+}
+
+#qxrmiklilo .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: #FFFFFF;
+  border-top-width: 0;
+}
+
+#qxrmiklilo .gt_heading {
+  background-color: #FFFFFF;
+  text-align: center;
+  border-bottom-color: #FFFFFF;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_col_heading {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 5px;
+  padding-bottom: 6px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#qxrmiklilo .gt_column_spanner_outer {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#qxrmiklilo .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#qxrmiklilo .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#qxrmiklilo .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#qxrmiklilo .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#qxrmiklilo .gt_group_heading {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#qxrmiklilo .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#qxrmiklilo .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#qxrmiklilo .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#qxrmiklilo .gt_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: solid;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#qxrmiklilo .gt_stub {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qxrmiklilo .gt_stub_row_group {
+  color: #333333;
+  background-color: #FFFFFF;
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#qxrmiklilo .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#qxrmiklilo .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#qxrmiklilo .gt_summary_row {
+  color: #333333;
+  background-color: #FFFFFF;
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qxrmiklilo .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#qxrmiklilo .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_grand_summary_row {
+  color: #333333;
+  background-color: #FFFFFF;
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qxrmiklilo .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#qxrmiklilo .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_footnotes {
+  color: #333333;
+  background-color: #FFFFFF;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qxrmiklilo .gt_sourcenotes {
+  color: #333333;
+  background-color: #FFFFFF;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#qxrmiklilo .gt_sourcenote {
+  font-size: 90%;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qxrmiklilo .gt_left {
+  text-align: left;
+}
+
+#qxrmiklilo .gt_center {
+  text-align: center;
+}
+
+#qxrmiklilo .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#qxrmiklilo .gt_font_normal {
+  font-weight: normal;
+}
+
+#qxrmiklilo .gt_font_bold {
+  font-weight: bold;
+}
+
+#qxrmiklilo .gt_font_italic {
+  font-style: italic;
+}
+
+#qxrmiklilo .gt_super {
+  font-size: 65%;
+}
+
+#qxrmiklilo .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#qxrmiklilo .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#qxrmiklilo .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#qxrmiklilo .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#qxrmiklilo .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#qxrmiklilo .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#qxrmiklilo .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#qxrmiklilo .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#qxrmiklilo div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+<tr class="gt_heading header">
+<th colspan="2" class="gt_heading gt_title gt_font_normal gt_bottom_border">Versions used to render this book</th>
+</tr>
+<tr class="gt_col_headings even">
+<th id="Software" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">Software</th>
+<th id="Version" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Version</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">R</td>
+<td class="gt_row gt_right" headers="Version">4.5.0</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">Quarto</td>
+<td class="gt_row gt_right" headers="Version">1.6.42</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">sdtm.oak</td>
+<td class="gt_row gt_right" headers="Version">0.2.0</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">admiral</td>
+<td class="gt_row gt_right" headers="Version">1.6.1</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">pharmaverseraw</td>
+<td class="gt_row gt_right" headers="Version">0.1.1</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">pharmaversesdtm</td>
+<td class="gt_row gt_right" headers="Version">1.6.0</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">pharmaverseadam</td>
+<td class="gt_row gt_right" headers="Version">1.4.0</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">sdtmchecks</td>
+<td class="gt_row gt_right" headers="Version">1.0.0</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">diffdf</td>
+<td class="gt_row gt_right" headers="Version">1.1.2</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">dplyr</td>
+<td class="gt_row gt_right" headers="Version">1.2.1</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">gtsummary</td>
+<td class="gt_row gt_right" headers="Version">2.7.0</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">gt</td>
+<td class="gt_row gt_right" headers="Version">1.4.0</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">survival</td>
+<td class="gt_row gt_right" headers="Version">3.8.13</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">ggsurvfit</td>
+<td class="gt_row gt_right" headers="Version">1.2.1</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">xportr</td>
+<td class="gt_row gt_right" headers="Version">0.6.1</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Software">haven</td>
+<td class="gt_row gt_right" headers="Version">2.6.1</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Software">renv</td>
+<td class="gt_row gt_right" headers="Version">1.3.1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The full list of packages and versions is in <code>renv.lock</code>.</p>
+<details>
+<summary>
+Full session information
+</summary>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>R version 4.5.0 (2025-04-11 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26200)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_India.utf8  LC_CTYPE=English_India.utf8   
+[3] LC_MONETARY=English_India.utf8 LC_NUMERIC=C                  
+[5] LC_TIME=English_India.utf8    
+
+time zone: Europe/London
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices datasets  utils     methods   base     
+
+other attached packages:
+[1] gt_1.4.0    purrr_1.3.0
+
+loaded via a namespace (and not attached):
+ [1] vctrs_0.7.4       cli_3.6.6         knitr_1.52        rlang_1.3.0      
+ [5] xfun_0.64         otel_0.3.0        renv_1.3.1        generics_0.1.4   
+ [9] jsonlite_2.0.0    glue_1.8.1        htmltools_0.5.9   sass_0.5.0       
+[13] rmarkdown_2.32    evaluate_1.0.5    tibble_3.3.1      fastmap_1.2.0    
+[17] yaml_2.3.12       lifecycle_1.0.5   compiler_4.5.0    dplyr_1.2.1      
+[21] fs_2.1.0          htmlwidgets_1.6.4 pkgconfig_2.0.3   rstudioapi_0.19.0
+[25] digest_0.6.39     R6_2.6.1          tidyselect_1.2.1  pillar_1.11.1    
+[29] magrittr_2.0.5    withr_3.0.3       tools_4.5.0       xml2_1.6.0       </code></pre>
+</div>
+</div>
+</details>
 
 
 <!-- -->
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -758,9 +1479,119 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Reproducing this book</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>*Coming soon.*</span></code><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb5" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Reproducing this book</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>Everything in this book, from raw data to the final tables, is produced by</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>the code in its chapters. This appendix explains how to rebuild it from</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>scratch and records the software versions used.</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you need</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**R** (version shown below) and **RStudio**</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Quarto** (installed with recent versions of RStudio)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Git**, to clone the repository</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>No SAS licence and no external data are needed. All data come from the</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>pharmaverse R packages, which <span class="in">`renv`</span> installs.</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="fu">## Steps</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Clone the repository**</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>   <span class="in">```bash</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>   <span class="fu">git</span> clone https://github.com/tharun-kota/cdiscpilot-r.git</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>   <span class="in">```</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Open the project** in RStudio by double-clicking the <span class="in">`.Rproj`</span> file.</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>   This starts <span class="in">`renv`</span> automatically.</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Install the exact package versions** recorded in <span class="in">`renv.lock`</span>:</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>   <span class="in">```r</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>   renv<span class="sc">::</span><span class="fu">restore</span>()</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>   <span class="in">```</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Render the book** in the RStudio Terminal:</span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>   <span class="in">```bash</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>   <span class="ex">quarto</span> render</span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>   <span class="in">```</span></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>   The rendered site is written to <span class="in">`_book/`</span>. Open <span class="in">`_book/index.html`</span> in a</span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>   browser.</span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a><span class="fu">## Order of execution</span></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>Chapters must run in order, because each one reads the datasets saved by the</span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>chapters before it. <span class="in">`quarto render`</span> does this automatically.</span>
+<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a>| Chapter | Reads | Writes |</span>
+<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a>|---|---|---|</span>
+<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a>| 2 SDTM DM | <span class="in">`pharmaverseraw`</span>, <span class="in">`specs/sdtm_ct.csv`</span> | <span class="in">`data/sdtm/dm.rds`</span> |</span>
+<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a>| 3 SDTM AE | <span class="in">`pharmaverseraw`</span>, <span class="in">`dm.rds`</span> | <span class="in">`data/sdtm/ae.rds`</span> |</span>
+<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a>| 4 Data review | <span class="in">`dm.rds`</span>, <span class="in">`ae.rds`</span> | <span class="in">`output/logs/query_log.csv`</span> |</span>
+<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a>| 5 ADSL | SDTM datasets | <span class="in">`data/adam/adsl.rds`</span> |</span>
+<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a>| 6 ADAE | <span class="in">`ae.rds`</span>, <span class="in">`adsl.rds`</span> | <span class="in">`data/adam/adae.rds`</span> |</span>
+<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a>| 7 ADTTE | <span class="in">`adsl.rds`</span>, <span class="in">`adae.rds`</span> | <span class="in">`data/adam/adtte.rds`</span> |</span>
+<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a>| 8 QC | SDTM and ADaM datasets | <span class="in">`output/logs/qc_log.csv`</span> |</span>
+<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a>| 9 XPT export | All datasets | <span class="in">`output/xpt/*.xpt`</span>, <span class="in">`specs/xpt_spec.csv`</span> |</span>
+<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a>| 10 Tables | <span class="in">`adsl.rds`</span>, <span class="in">`adae.rds`</span> | <span class="in">`output/tlf/*.rtf`</span> |</span>
+<span id="cb5-58"><a href="#cb5-58" aria-hidden="true" tabindex="-1"></a>| 11 Safety story | <span class="in">`adsl.rds`</span>, <span class="in">`adae.rds`</span>, <span class="in">`adtte.rds`</span> | <span class="in">`output/tlf/f04_km_derm.png`</span>, <span class="in">`tcox_derm.rtf`</span> |</span>
+<span id="cb5-59"><a href="#cb5-59" aria-hidden="true" tabindex="-1"></a>| 12 Conclusions | Datasets and logs | none |</span>
+<span id="cb5-60"><a href="#cb5-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-61"><a href="#cb5-61" aria-hidden="true" tabindex="-1"></a><span class="fu">## Freezing</span></span>
+<span id="cb5-62"><a href="#cb5-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-63"><a href="#cb5-63" aria-hidden="true" tabindex="-1"></a>The book uses <span class="in">`freeze: auto`</span>. A chapter is only re-run when its own code</span>
+<span id="cb5-64"><a href="#cb5-64" aria-hidden="true" tabindex="-1"></a>changes; otherwise Quarto reuses the stored results in <span class="in">`_freeze/`</span>. To force a</span>
+<span id="cb5-65"><a href="#cb5-65" aria-hidden="true" tabindex="-1"></a>full re-run, for example after updating packages, delete <span class="in">`_freeze/`</span> and</span>
+<span id="cb5-66"><a href="#cb5-66" aria-hidden="true" tabindex="-1"></a>render again.</span>
+<span id="cb5-67"><a href="#cb5-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-68"><a href="#cb5-68" aria-hidden="true" tabindex="-1"></a><span class="fu">## Outputs</span></span>
+<span id="cb5-69"><a href="#cb5-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-70"><a href="#cb5-70" aria-hidden="true" tabindex="-1"></a>| Folder | Contents |</span>
+<span id="cb5-71"><a href="#cb5-71" aria-hidden="true" tabindex="-1"></a>|---|---|</span>
+<span id="cb5-72"><a href="#cb5-72" aria-hidden="true" tabindex="-1"></a>| <span class="in">`output/tlf/`</span> | Tables 2, 7, 14 and T-COX (RTF); Figure 4 (PNG) |</span>
+<span id="cb5-73"><a href="#cb5-73" aria-hidden="true" tabindex="-1"></a>| <span class="in">`output/xpt/`</span> | DM, AE, ADSL, ADAE and ADTTE as XPT version 5 |</span>
+<span id="cb5-74"><a href="#cb5-74" aria-hidden="true" tabindex="-1"></a>| <span class="in">`output/logs/`</span> | Query log and QC log (CSV) |</span>
+<span id="cb5-75"><a href="#cb5-75" aria-hidden="true" tabindex="-1"></a>| <span class="in">`specs/`</span> | Controlled terminology and XPT spec (CSV) |</span>
+<span id="cb5-76"><a href="#cb5-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-77"><a href="#cb5-77" aria-hidden="true" tabindex="-1"></a><span class="fu">## Software versions</span></span>
+<span id="cb5-78"><a href="#cb5-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-81"><a href="#cb5-81" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-82"><a href="#cb5-82" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-83"><a href="#cb5-83" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(purrr)</span>
+<span id="cb5-84"><a href="#cb5-84" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gt)</span>
+<span id="cb5-85"><a href="#cb5-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-86"><a href="#cb5-86" aria-hidden="true" tabindex="-1"></a>pkgs <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"sdtm.oak"</span>, <span class="st">"admiral"</span>, <span class="st">"pharmaverseraw"</span>, <span class="st">"pharmaversesdtm"</span>,</span>
+<span id="cb5-87"><a href="#cb5-87" aria-hidden="true" tabindex="-1"></a>          <span class="st">"pharmaverseadam"</span>, <span class="st">"sdtmchecks"</span>, <span class="st">"diffdf"</span>, <span class="st">"dplyr"</span>, <span class="st">"gtsummary"</span>,</span>
+<span id="cb5-88"><a href="#cb5-88" aria-hidden="true" tabindex="-1"></a>          <span class="st">"gt"</span>, <span class="st">"survival"</span>, <span class="st">"ggsurvfit"</span>, <span class="st">"xportr"</span>, <span class="st">"haven"</span>, <span class="st">"renv"</span>)</span>
+<span id="cb5-89"><a href="#cb5-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-90"><a href="#cb5-90" aria-hidden="true" tabindex="-1"></a>quarto_v <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(<span class="fu">system2</span>(<span class="st">"quarto"</span>, <span class="st">"--version"</span>, <span class="at">stdout =</span> <span class="cn">TRUE</span>)[<span class="dv">1</span>],</span>
+<span id="cb5-91"><a href="#cb5-91" aria-hidden="true" tabindex="-1"></a>                     <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"not found"</span>)</span>
+<span id="cb5-92"><a href="#cb5-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-93"><a href="#cb5-93" aria-hidden="true" tabindex="-1"></a>tibble<span class="sc">::</span><span class="fu">tibble</span>(</span>
+<span id="cb5-94"><a href="#cb5-94" aria-hidden="true" tabindex="-1"></a>  <span class="at">Software =</span> <span class="fu">c</span>(<span class="st">"R"</span>, <span class="st">"Quarto"</span>, pkgs),</span>
+<span id="cb5-95"><a href="#cb5-95" aria-hidden="true" tabindex="-1"></a>  <span class="at">Version  =</span> <span class="fu">c</span>(<span class="fu">paste</span>(R.version<span class="sc">$</span>major, R.version<span class="sc">$</span>minor, <span class="at">sep =</span> <span class="st">"."</span>),</span>
+<span id="cb5-96"><a href="#cb5-96" aria-hidden="true" tabindex="-1"></a>               quarto_v,</span>
+<span id="cb5-97"><a href="#cb5-97" aria-hidden="true" tabindex="-1"></a>               <span class="fu">map_chr</span>(pkgs, <span class="sc">~</span> <span class="fu">tryCatch</span>(<span class="fu">as.character</span>(<span class="fu">packageVersion</span>(.x)),</span>
+<span id="cb5-98"><a href="#cb5-98" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">error =</span> <span class="cf">function</span>(e) <span class="st">"not installed"</span>)))</span>
+<span id="cb5-99"><a href="#cb5-99" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-100"><a href="#cb5-100" aria-hidden="true" tabindex="-1"></a>  <span class="fu">gt</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-101"><a href="#cb5-101" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tab_header</span>(<span class="at">title =</span> <span class="st">"Versions used to render this book"</span>)</span>
+<span id="cb5-102"><a href="#cb5-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-103"><a href="#cb5-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-104"><a href="#cb5-104" aria-hidden="true" tabindex="-1"></a>The full list of packages and versions is in <span class="in">`renv.lock`</span>.</span>
+<span id="cb5-105"><a href="#cb5-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-106"><a href="#cb5-106" aria-hidden="true" tabindex="-1"></a>&lt;details&gt;</span>
+<span id="cb5-107"><a href="#cb5-107" aria-hidden="true" tabindex="-1"></a>&lt;summary&gt;Full session information&lt;/summary&gt;</span>
+<span id="cb5-108"><a href="#cb5-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-111"><a href="#cb5-111" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb5-112"><a href="#cb5-112" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb5-113"><a href="#cb5-113" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
+<span id="cb5-114"><a href="#cb5-114" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-115"><a href="#cb5-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-116"><a href="#cb5-116" aria-hidden="true" tabindex="-1"></a>&lt;/details&gt;</span>
+</code><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></pre></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
