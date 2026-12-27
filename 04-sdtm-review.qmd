@@ -1,9 +1,9 @@
 # SDTM data review and query log
 
-Before analysis datasets are built, the SDTM data is checked for errors and
-inconsistencies. Each finding becomes a query to the study site. Queries are
-not fixed in SDTM: SDTM must reflect what the site recorded, and corrections
-arrive through the next data transfer.
+Before building ADaM, the SDTM domains are reviewed the way a data manager
+would: package checks from `sdtmchecks`, plus study-specific checks. Each
+finding becomes a query in the query log, which is saved to
+`output/logs/query_log.csv`.
 
 ## Setup
 
@@ -11,117 +11,146 @@ arrive through the next data transfer.
 #| message: false
 library(dplyr)
 library(sdtmchecks)
+library(gt)
 
 dm <- readRDS("data/sdtm/dm.rds")
 ae <- readRDS("data/sdtm/ae.rds")
-ds <- pharmaversesdtm::ds   # DS not built from raw in this version
+dir.create("output/logs", recursive = TRUE, showWarnings = FALSE)
 
-# sdtmchecks expects missing text as "" (SAS convention), not NA
-blank_na <- function(d) d %>% mutate(across(where(is.character), ~ coalesce(.x, "")))
-ae_chk <- blank_na(ae)
+# sdtmchecks expects empty strings, not NA, in character variables
+blank_na <- function(df) mutate(df, across(where(is.character), ~ coalesce(.x, "")))
+
+# keep only complete dates (yyyy-mm-dd) for date comparisons
+full_date <- function(x) ifelse(!is.na(x) & nchar(x) >= 10, substr(x, 1, 10), NA_character_)
+
+crit <- c("AESCAN", "AESCONG", "AESDISAB", "AESDTH", "AESHOSP", "AESLIFE", "AESOD")
 ```
 
-## Standard checks with sdtmchecks
+## Package checks (sdtmchecks)
 
 ```{r}
-c1 <- check_ae_aestdtc_after_aeendtc(ae_chk)
-c3 <- check_ae_aeout_aeendtc_nonfatal(ae_chk)
+ae_chk <- blank_na(ae)
 
-tibble(
-  Check = c("check_ae_aestdtc_after_aeendtc", "check_ae_aeout_aeendtc_nonfatal"),
+res_dates <- check_ae_aestdtc_after_aeendtc(ae_chk)
+res_aeout <- check_ae_aeout_aeendtc_nonfatal(ae_chk)
+
+n_find <- function(res) if (isTRUE(res)) 0L else nrow(attr(res, "data"))
+
+pkg_queries <- function(res, check, text) {
+  if (isTRUE(res)) return(tibble())
+  attr(res, "data") %>%
+    as_tibble() %>%
+    transmute(CHECK = check, DOMAIN = "AE", USUBJID,
+              ISSUE = paste0(AETERM, ": ", attr(res, "msg")),
+              QUERY_TEXT = text)
+}
+
+q_pkg <- bind_rows(
+  pkg_queries(res_dates, "check_ae_aestdtc_after_aeendtc",
+              "The AE start date is after the end date. Please confirm both dates."),
+  pkg_queries(res_aeout, "check_ae_aeout_aeendtc_nonfatal",
+              "The AE outcome is inconsistent with the end date. Please confirm the outcome and end date.")
+)
+
+pkg_summary <- tibble(
+  CHECK = c("check_ae_aestdtc_after_aeendtc",
+            "check_ae_aeout_aeendtc_nonfatal",
+            "check_ae_aestdtc_after_dd"),
   Description = c("AE start date after AE end date",
-                  "Non-fatal AE with outcome inconsistent with end date"),
-  Result = c(if (isTRUE(c1)) "Pass" else attr(c1, "msg"),
-             if (isTRUE(c3)) "Pass" else attr(c3, "msg"))
-) %>% knitr::kable()
-```
+                  "Outcome inconsistent with end date (non-fatal AEs)",
+                  "AE start date after death date"),
+  Findings = c(as.character(n_find(res_dates)),
+               as.character(n_find(res_aeout)),
+               "Not run: needs AEDTHDTC, which is not collected")
+)
 
-`check_ae_aestdtc_after_dd` (AE after death) requires `AEDTHDTC`, a
-company-specific variable not in the SDTMIG AE domain, so the same rule is
-implemented below (AE-02) using the death date in DM.
+pkg_summary %>% gt() %>% tab_header(title = "sdtmchecks results")
+```
 
 ## Study-specific checks
 
 ```{r}
+dth <- dm %>% filter(!is.na(DTHDTC), DTHDTC != "") %>% select(USUBJID, DTHDTC)
+
 own_checks <- bind_rows(
   dm %>% count(USUBJID) %>% filter(n > 1) %>%
     transmute(CHECK = "DM-01", DOMAIN = "DM", USUBJID,
-              ISSUE = "USUBJID appears more than once in DM"),
+              ISSUE = paste0("USUBJID appears ", n, " times")),
+
   ae %>% anti_join(dm, by = "USUBJID") %>% distinct(USUBJID) %>%
     transmute(CHECK = "AE-01", DOMAIN = "AE", USUBJID,
-              ISSUE = "AE subject not found in DM"),
-  ae %>% inner_join(select(dm, USUBJID, DTHDTC), by = "USUBJID") %>%
-    filter(!is.na(DTHDTC), !is.na(AESTDTC), nchar(AESTDTC) >= 10,
-           substr(AESTDTC, 1, 10) > substr(DTHDTC, 1, 10)) %>%
+              ISSUE = "Subject has AE records but no DM record"),
+
+  ae %>% inner_join(dth, by = "USUBJID") %>%
+    filter(full_date(AESTDTC) > full_date(DTHDTC)) %>%
     transmute(CHECK = "AE-02", DOMAIN = "AE", USUBJID,
-              ISSUE = paste0(AETERM, ": starts ", AESTDTC, ", after death on ", DTHDTC)),
-  ae %>% filter(AESER == "Y",
-                !if_any(c(AESCAN, AESCONG, AESDISAB, AESDTH, AESHOSP, AESLIFE, AESOD), ~ .x %in% "Y")) %>%
+              ISSUE = paste0(AETERM, ": starts ", AESTDTC, " after death on ", DTHDTC)),
+
+  ae %>% filter(AESER == "Y", !if_any(all_of(crit), ~ .x %in% "Y")) %>%
     transmute(CHECK = "AE-03", DOMAIN = "AE", USUBJID,
-              ISSUE = paste0(AETERM, ": AESER = Y but no seriousness criterion is Y")),
+              ISSUE = paste0(AETERM, ": AESER = Y but no seriousness criterion")),
+
   ae %>% inner_join(select(dm, USUBJID, RFICDTC), by = "USUBJID") %>%
-    filter(!is.na(RFICDTC), !is.na(AESTDTC),
-           substr(AESTDTC, 1, 4) < substr(RFICDTC, 1, 4) |
-           (nchar(AESTDTC) >= 10 & substr(AESTDTC, 1, 10) < substr(RFICDTC, 1, 10))) %>%
+    filter(full_date(AESTDTC) < full_date(RFICDTC)) %>%
     transmute(CHECK = "AE-04", DOMAIN = "AE", USUBJID,
-              ISSUE = paste0(AETERM, ": starts ", AESTDTC, ", before consent on ", RFICDTC))
+              ISSUE = paste0(AETERM, ": starts ", AESTDTC, " before consent on ", RFICDTC)),
+
+  ae %>% filter(AESER != "Y", if_any(all_of(crit), ~ .x %in% "Y")) %>%
+    transmute(CHECK = "AE-05", DOMAIN = "AE", USUBJID,
+              ISSUE = paste0(AETERM, ": seriousness criterion = Y but AESER = N"))
 )
 
 checks <- tibble(
-  CHECK = c("DM-01", "AE-01", "AE-02", "AE-03", "AE-04"),
+  CHECK = c("DM-01", "AE-01", "AE-02", "AE-03", "AE-04", "AE-05"),
   Description = c("Duplicate USUBJID in DM",
                   "AE subject not in DM",
                   "AE starting after death",
                   "Serious AE with no seriousness criterion",
-                  "AE starting before informed consent")
-)
-checks %>%
+                  "AE starting before informed consent",
+                  "Seriousness criterion recorded on a non-serious AE")
+) %>%
   left_join(count(own_checks, CHECK, name = "Findings"), by = "CHECK") %>%
-  mutate(Findings = coalesce(Findings, 0L)) %>%
-  knitr::kable()
+  mutate(Findings = coalesce(Findings, 0L))
+
+checks %>% gt() %>% tab_header(title = "Study-specific check results")
 ```
 
 ## Query log
 
 ```{r}
-q_out <- attr(c3, "data") %>%
-  transmute(CHECK = "SC-AEOUT", DOMAIN = "AE", USUBJID,
-            ISSUE = paste0(AETERM, ": AEENDTC = ",
-                           if_else(AEENDTC == "", "(missing)", AEENDTC),
-                           ", AEOUT = ", AEOUT),
-            QUERY_TEXT = paste("Outcome and end date are inconsistent for this non-fatal AE.",
-                               "Please confirm whether the event resolved and correct the outcome or the end date."))
-
 q_own <- own_checks %>%
   mutate(QUERY_TEXT = case_when(
+    CHECK == "DM-01" ~ "The subject appears more than once in DM. Please confirm the subject identifier.",
+    CHECK == "AE-01" ~ "AE records exist for a subject with no demographics record. Please confirm the subject identifier.",
+    CHECK == "AE-02" ~ "The AE starts after the date of death. Please confirm the AE start date and date of death.",
+    CHECK == "AE-03" ~ "The AE is marked serious but no seriousness criterion is recorded. Please record the criterion.",
     CHECK == "AE-04" ~ paste("The AE start date precedes informed consent.",
-                             "Please confirm the start date, or record the condition as medical history.")
+                             "Please confirm the start date, or record the condition as medical history."),
+    CHECK == "AE-05" ~ paste("A seriousness criterion is recorded but the AE is not marked serious.",
+                             "Please confirm whether the event was serious.")
   ))
 
-query_log <- bind_rows(q_out, q_own) %>%
-  arrange(USUBJID, CHECK) %>%
+query_log <- bind_rows(q_pkg, q_own) %>%
   mutate(QUERY_ID = sprintf("Q%04d", row_number()),
-         STATUS   = "Open",
-         RESPONSE = NA_character_) %>%
-  relocate(QUERY_ID)
+         STATUS = "Open", RESPONSE = "") %>%
+  select(QUERY_ID, CHECK, DOMAIN, USUBJID, ISSUE, QUERY_TEXT, STATUS, RESPONSE)
 
-dir.create("output/logs", recursive = TRUE, showWarnings = FALSE)
 write.csv(query_log, "output/logs/query_log.csv", row.names = FALSE)
 
-count(query_log, CHECK, name = "Queries") %>% knitr::kable()
-head(query_log, 8) %>% knitr::kable()
+query_log %>% count(CHECK, name = "Queries") %>% gt()
 ```
 
-The full log of `r nrow(query_log)` queries is available to
-[download as CSV](output/logs/query_log.csv). All queries are open: this is a
-completed historical study, so no site responses are possible.
+[Download the query log (CSV)](output/logs/query_log.csv)
 
 ## Summary
 
-Four structural and consistency checks passed: subjects are unique, every AE
-belongs to a subject in DM, no AE starts after death, and every serious AE has
-a seriousness criterion. Two checks raised queries: 250 non-fatal AEs whose
-outcome contradicts their end date, and 33 AEs that started before informed
-consent and may be medical history. Year-only partial dates retained in
-Chapter 3 contribute to the second group, which shows why partial dates are
-kept rather than discarded.
+The package checks found no AEs starting after their end date and
+`r n_find(res_aeout)` AEs whose outcome is inconsistent with the end date.
+The death-date check could not be run because AEDTHDTC is not collected. Of
+the study-specific checks, AE-04 found `r sum(own_checks$CHECK == "AE-04")`
+AEs starting before informed consent. A further check (AE-05), added after
+the overview table in Chapter 10 exposed it, found
+`r sum(own_checks$CHECK == "AE-05")` AEs with a seriousness criterion recorded
+but not marked serious. In total, `r nrow(query_log)` queries are open. In a
+live study they would go to sites, and the SDTM would be re-run once they
+are answered.
